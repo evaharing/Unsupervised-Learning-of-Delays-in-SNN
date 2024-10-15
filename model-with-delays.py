@@ -90,14 +90,6 @@ class NN:
             self.nn[i][self.num_layers - 1] = f"neuron {i - 1} in layer {self.num_layers - 1}"
 
 
-        # for i in range(1, max_neurons_per_layer):
-        #     for j in range(self.num_layers):
-        #         if j == "EMPTY":
-        #             self.nn[i][j] = f"--------------"
-        #             print("found empty cell")
-        #             continue
-        #         self.nn[i][j] = f"neuron {i - 1} in layer {j}"
-
     def printArchitecture(self):
         print("---------------------------------------------------------------------------------------")
         print(f"num input neurons   : {num_input_neurons}")
@@ -113,21 +105,22 @@ class NN:
 
         print("---------------------------------------------------------------------------------------")
 
+
     # TODO train NN
     # def train(self):
 
 
 
-
-
 if __name__ == '__main__':
-    # TODO get user input for NN initialisation
-    # initNN()
+    # num_input_neurons = int(input("Enter number of input neurons: "))
+    # num_hidden_layers = int(input("Enter number of hidden layers: "))
+    # num_hidden_neurons_per_layer = int(input("Enter number of neurons per hidden layer: "))
+    # num_output_neurons = int(input("Enter number of output neurons: "))
 
 
-    num_input_neurons = 4
-    num_hidden_layers = 5
-    num_hidden_neurons_per_layer = 10
+    num_input_neurons = 2
+    num_hidden_layers = 1
+    num_hidden_neurons_per_layer = 1
     num_output_neurons = 2
 
 
