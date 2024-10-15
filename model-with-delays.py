@@ -1,19 +1,26 @@
 # created by Eva Haring
 
-
 import random
 
 from numpy import *
-from streamlit import number_input
 
 T = 100                 # spike train
 Tm = 10                 # Membrane time
-num_inputs = 4
 
 class Neuron:
+    # members
     index_i = 0
     index_j = 0
     value = 0
+
+    next_neuron = 0             # linked list next
+    previous_neuron = 0         # linked list prev
+
+    layer = 0                   # x position of neuron in nn
+    i = 0                       # y position of neuron in nn
+
+    spike_time = 0
+    delay_of_spike = 0
 
     def __init__(self, index_i, index_j):
         self.index_i = index_i
@@ -23,19 +30,11 @@ class Neuron:
         # TODO remove later: use same seed for weight generation
         random.seed(1)
 
-    # members
-    next_neuron = 0
-    previous_neuron = 0
-    layer = 0                   # x position of neuron in nn
-    i = 0                       # y position of neuron in nn
-
     # init weights
     cols = 4
     rows = 4
     weights =  2 * random.random((rows, cols)) - 1
 
-    def train(self, inputs, outputs, iterations):
-        print("TODO")
 
 class NN:
     num_input_neurons = 0
@@ -44,12 +43,13 @@ class NN:
     num_output_neurons = 0
     num_layers = 0
     num_neurons = 0
-    neurons = [[]]
+    nn = [[]]
 
 
     weights = [[]]
     membrane_pot_u_k = []    # membrane potential
     delays = []             # delay of the synaptic connection from input i to neuron k
+
 
     def __init__(self, num_input_neurons, num_hidden_layers, num_hidden_neurons_per_layer, num_output_neurons):
         self.num_input_neurons = num_input_neurons
@@ -59,60 +59,88 @@ class NN:
         self.num_layers = 1 + num_hidden_layers + 1
         self.num_neurons = num_input_neurons + num_hidden_layers * num_hidden_neurons_per_layer + num_output_neurons
 
-        # generate neurons
-        # generate input neurons
-        input = []
-        for j in range(num_input_neurons):
-            self.neurons.append(Neuron(0, j))
-            input.append("input layer  0, neuron: " + f"{j}")
-            print(input[j])
-            # print(f"input layer  0, neuron: {j}")
-
-
-        # generate all hidden neurons
-        hidden = []
-        for i in range(num_hidden_layers):
-            # generate 1 hidden layer
-            for j in range(num_hidden_neurons_per_layer):
-                self.neurons.append(Neuron(i + 1, j))
-                # print(f"hidden layer {i+1}, neuron: {j}")
-
-        # generate output neurons
-        output = []
-        for j in range(num_output_neurons):
-            self.neurons.append(Neuron(num_layers - 1, j))
-            output.append("output layer " + f"{num_layers - 1}" + ", neuron: " + f"{j}")
-            print(output[j])
-            # print(f"output layer {num_layers -1}, neuron: {j}")
-
-        print("\n")
-        print("----------------------NN Architecture----------------------")
-        print("--------INPUT LAYER-------- | --------OUTPUT LAYER---------")
-        print("-----------------------------------------------------------")
-
-        max_neurons_per_layer = min(num_input_neurons, num_hidden_neurons_per_layer, num_output_neurons)
-
-        for i in range(max_neurons_per_layer):
-            print(f"{input[i]}  " + " | " + f"{output[i]}")
-
-
+        self.generateArchitecture()
         # TODO generate weights
 
+
+    def generateArchitecture(self):
+        if num_hidden_layers == 0:
+            max_neurons_per_layer = max(num_input_neurons, num_output_neurons)
+        else:
+            max_neurons_per_layer = max(num_input_neurons, num_hidden_neurons_per_layer, num_output_neurons)
+
+        # init nn size
+        self.nn = [["" for _ in range(self.num_layers)] for _ in range(max_neurons_per_layer)]
+
+        # init labels
+        self.nn[0][0] =                 " -------INPUT LAYER---------"
+        for i in range(num_hidden_layers):
+             self.nn[0][i+1] =          f"------HIDDEN LAYER {i+1} ------"
+        self.nn[0][self.num_layers - 1] =    "-------OUTPUT LAYER-------- "
+
+        # fill nn with neurons
+        for i in range(max_neurons_per_layer - 1):
+            for j in range(self.num_layers):
+                if j == "":
+                    self.nn[i + 1][j] = f"--------------"
+                    continue
+                self.nn[i + 1][j] = f"neuron {i} in layer {j}"
+
+    def printArchitecture(self):
+        print("---------------------------------------------------------------------------------------")
+        print(f"num input neurons   : {num_input_neurons}")
+        print(f"num hidden layers   : {num_hidden_layers}")
+        print(f"neurons per h layer : {num_hidden_neurons_per_layer}")
+        print(f"num output neurons  : {num_output_neurons}")
+        print(f"num layers          : {self.num_layers}")
+
+        print("-------------------------------------NN Architecture-----------------------------------")
+
+        for row in self.nn:
+            print("|" + " | ".join(f"{cell:^29}" for cell in row) + "|")
+
+        print("---------------------------------------------------------------------------------------")
+
+    # TODO train NN
+    # def train(self):
 
 
 
 
 
 if __name__ == '__main__':
-    num_input_neurons = 2
-    num_hidden_layers = 1
-    num_hidden_neurons_per_layer = 1
-    num_output_neurons = 1
+    # TODO get user input for NN initialisation
+    # initNN()
 
-    num_layers = 1 + num_hidden_layers + 1
+
+    num_input_neurons = 2
+    num_hidden_layers = 2
+    num_hidden_neurons_per_layer = 2
+    num_output_neurons = 2
+
 
     nn = NN(num_input_neurons, num_hidden_layers, num_hidden_neurons_per_layer, num_output_neurons)
 
+    nn.printArchitecture()
+
+
+
+
+
+    # print(f'weights before training {neuron.weights}')
+#
+    # # create input
+    # t_star = []
+    # for i in range(num_inputs):
+    #     t_star.append(random.uniform(low=0, high=T))
+#
+    # print(f'training input {t_star}')
+#
+    # # create true outputs
+    # train_outputs = [[]]
+#
+    # iterations = 10000
+    # neuron.train(t_star, train_outputs, iterations)
 
 
 
