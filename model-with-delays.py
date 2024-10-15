@@ -70,7 +70,7 @@ class NN:
             max_neurons_per_layer = max(num_input_neurons, num_hidden_neurons_per_layer, num_output_neurons)
 
         # init nn size
-        self.nn = [["" for _ in range(self.num_layers)] for _ in range(max_neurons_per_layer)]
+        self.nn = [["EMPTY" for _ in range(self.num_layers)] for _ in range(max_neurons_per_layer + 1)]
 
         # init labels
         self.nn[0][0] =                 " -------INPUT LAYER---------"
@@ -79,12 +79,24 @@ class NN:
         self.nn[0][self.num_layers - 1] =    "-------OUTPUT LAYER-------- "
 
         # fill nn with neurons
-        for i in range(max_neurons_per_layer - 1):
-            for j in range(self.num_layers):
-                if j == "":
-                    self.nn[i + 1][j] = f"--------------"
-                    continue
-                self.nn[i + 1][j] = f"neuron {i} in layer {j}"
+        for i in range(1, self.num_input_neurons + 1):
+            self.nn[i][0] = f"neuron {i - 1} in layer 0"
+
+        for i in range(1, self.num_hidden_neurons_per_layer + 1):
+            for j in range(1, self.num_hidden_layers + 1):
+                self.nn[i][j] = f"neuron {i - 1} in layer {j}"
+
+        for i in range(1, self.num_output_neurons + 1):
+            self.nn[i][self.num_layers - 1] = f"neuron {i - 1} in layer {self.num_layers - 1}"
+
+
+        # for i in range(1, max_neurons_per_layer):
+        #     for j in range(self.num_layers):
+        #         if j == "EMPTY":
+        #             self.nn[i][j] = f"--------------"
+        #             print("found empty cell")
+        #             continue
+        #         self.nn[i][j] = f"neuron {i - 1} in layer {j}"
 
     def printArchitecture(self):
         print("---------------------------------------------------------------------------------------")
@@ -113,9 +125,9 @@ if __name__ == '__main__':
     # initNN()
 
 
-    num_input_neurons = 2
-    num_hidden_layers = 2
-    num_hidden_neurons_per_layer = 2
+    num_input_neurons = 4
+    num_hidden_layers = 5
+    num_hidden_neurons_per_layer = 10
     num_output_neurons = 2
 
 
