@@ -61,6 +61,7 @@ class NN:
 
         self.generateArchitecture()
         # TODO generate weights
+        self.generateWeights()
 
 
     def generateArchitecture(self):
@@ -105,6 +106,12 @@ class NN:
 
         print("---------------------------------------------------------------------------------------")
 
+    def generateWeights(self):
+        pass
+
+    def printWeights(self):
+        pass
+
 
     # TODO train NN
     # def train(self):
@@ -118,15 +125,16 @@ if __name__ == '__main__':
     # num_output_neurons = int(input("Enter number of output neurons: "))
 
 
-    num_input_neurons = 2
-    num_hidden_layers = 1
-    num_hidden_neurons_per_layer = 1
-    num_output_neurons = 2
+    num_input_neurons = 5
+    num_hidden_layers = 2
+    num_hidden_neurons_per_layer = 3
+    num_output_neurons = 3
 
 
     nn = NN(num_input_neurons, num_hidden_layers, num_hidden_neurons_per_layer, num_output_neurons)
 
     nn.printArchitecture()
+    nn.printWeights()
 
 
 
