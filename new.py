@@ -6,13 +6,14 @@ input_size = 2
 output_size = 1
 
 class Synapse:
-    def __init__(self, weight, input_neuron, output_neuron):
+    def __init__(self, weight, input_neuron, output_neuron, delay=0):
         self.weight = weight
         self.input_neuron = input_neuron
         self.output_neuron = output_neuron
+        self.delay = delay
 
 class Neuron:
-    def __init__(self, threshold, reset_value):
+    def __init__(self, threshold, reset_value, bias=0):
         self.next_neurons = []
         self.previous_neurons = []
         self.synapses_to_next_layer = []
@@ -21,6 +22,7 @@ class Neuron:
         self.threshold = threshold
         self.reset_value = reset_value
         self.membrane_potential = 0
+        self.bias = bias
         self.membrane_time = 10
         self.spike_duration = 0
         self.spike_occurred = 0
@@ -67,13 +69,25 @@ class Neuron:
         self.spike_occurred = 0
         return 0                        # no spike occurred
 
-    def calc_membrane_potential(self):
-        spike_sum = 0
-        for synapse in self.synapses_to_prev_layer:
-            spike_sum += synapse.weight * synapse.input_neuron.spike_occurred # TODO add bias
+    def calc_membrane_potential(self, t):
+        # Initialize the membrane potential to the bias
+        membrane_potential = self.bias
 
-        # Update membrane potential
-        self.membrane_potential += spike_sum
+        # Sum of weighted inputs with delays
+        for synapse in self.synapses_to_prev_layer:
+            # Get the spike from the input neuron at the correct time (taking delay into account)
+            spike_time = t - synapse.delay
+            if spike_time >= 0:  # Ensure spike_time is within bounds
+                membrane_potential += synapse.weight * synapse.input_neuron.spike_occurred_at_time(spike_time)
+
+        self.membrane_potential = membrane_potential
+
+    # TODO no simplicity
+    def spike_occurred_at_time(self, t):
+        """Returns whether the neuron spiked at a specific time step."""
+        # You need to check whether the neuron spiked at time t
+        # For simplicity, if the neuron has already spiked at a time less than or equal to t
+        return 1 if self.spike_time <= t and (self.spike_duration > 0) else 0
 
 class SNN:
     def __init__(self, input_size, output_size):
@@ -88,7 +102,8 @@ class SNN:
     def fill_synapses(self):
         for input_neuron in self.input_neurons:
             for output_neuron in self.output_neurons:
-                synapse = Synapse(random.uniform(0, 1), input_neuron, output_neuron)
+                delay = 0
+                synapse = Synapse(random.uniform(0, 1), input_neuron, output_neuron, delay)
 
                 # Forward connection (input -> output)
                 input_neuron.synapses_to_next_layer.append(synapse)
@@ -112,17 +127,18 @@ class SNN:
 
             # Step 2: Calculate membrane potential for all neurons
             for neuron in self.output_neurons:
-                neuron.calc_membrane_potential()
+                neuron.calc_membrane_potential(t)
 
             # Step 3: Check for spikes in output neurons
             for i, neuron in enumerate(self.output_neurons, start=self.input_size):
                 spike_occurred = neuron.check_and_spike(t)
-                spikes_over_time[i].append(spike_occurred)  # Append only once
+                spikes_over_time[i].append(spike_occurred)
 
         # plot single spikes
-        self.plot_single_neuron(spikes_over_time[0], time_steps)
+        # self.plot_single_neuron(spikes_over_time[0], time_steps)
+
         # Plot the spikes
-        # self.plot_spikes(spikes_over_time, time_steps)
+        self.plot_spikes(spikes_over_time, time_steps)
 
     def plot_single_neuron(self, spikes, time_steps):
         """ Plot spikes for each neuron over time. """
@@ -142,9 +158,15 @@ class SNN:
         """ Plot spikes for each neuron over time. """
         plt.figure(figsize=(10, 6))
 
+        input_color = 'blue'
+        output_color = 'red'
+
         # Iterate over all neurons (input and output neurons)
         for neuron_idx, spikes in spikes_over_time.items():
-            plt.plot(range(time_steps), spikes, label=f"Neuron {neuron_idx}")
+            color = input_color if neuron_idx < self.input_size else output_color
+            label = f"Input Neuron {neuron_idx}" if neuron_idx < self.input_size else f"Output Neuron {neuron_idx - self.input_size}"
+
+            plt.plot(range(time_steps), spikes, label=label, color=color)
 
         plt.xlabel('Time Step')
         plt.ylabel('Spike')
