@@ -26,7 +26,7 @@ class Neuron:
         self.spike_time = -1
         self.last_spike_time = -1
 
-    def generate_input_spikes(self, t):
+    def generate_input_spike(self, t):
         if random.uniform(0, 1) < 0.1:  # 10% chance of firing
             return 1    #Spike
         return 0        #No spike
@@ -46,10 +46,10 @@ class Neuron:
     def calc_membrane_potential(self):
         spike_sum = 0
         for synapse in self.synapses_to_prev_layer:
-            spike_sum += synapse.weight * synapse.input_neuron.spike_occurred
+            spike_sum += synapse.weight * synapse.input_neuron.spike_occurred # TODO add bias
 
         # Update membrane potential
-        self.membrane_potential = spike_sum
+        self.membrane_potential += spike_sum
 
 class SNN:
     def __init__(self, input_size, output_size):
@@ -82,17 +82,18 @@ class SNN:
         for t in range(time_steps):
             # Step 1: Generate input spikes for each input neuron
             for i, input_neuron in enumerate(self.input_neurons):
-                spike = input_neuron.generate_input_spikes(t)
-                spikes_over_time[i].append(spike)
+                spike = input_neuron.generate_input_spike(t)
+                input_neuron.spike_occurred = spike  # Store the spike in the neuron
+                spikes_over_time[i].append(spike)  # Append only once
 
             # Step 2: Calculate membrane potential for all neurons
-            for neuron in self.input_neurons + self.output_neurons:
+            for neuron in self.output_neurons:
                 neuron.calc_membrane_potential()
 
-            # Step 3: Check for spikes in each neuron
-            for i, neuron in enumerate(self.input_neurons + self.output_neurons):
+            # Step 3: Check for spikes in output neurons
+            for i, neuron in enumerate(self.output_neurons, start=self.input_size):
                 spike_occurred = neuron.check_and_spike(t)
-                spikes_over_time[i].append(spike_occurred)
+                spikes_over_time[i].append(spike_occurred)  # Append only once
 
         # Plot the spikes
         self.plot_spikes(spikes_over_time, time_steps)
