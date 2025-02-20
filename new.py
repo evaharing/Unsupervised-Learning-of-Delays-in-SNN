@@ -83,7 +83,7 @@ class Neuron:
 
     # return if neuron spiked at time t
     def spike_occurred_at_time(self, t):
-        return 1 if (self.spike_time <= t <= self.spike_time + self.membrane_time) else 0
+        return 1 if (self.spike_time <= t < self.spike_time + self.membrane_time) else 0
 
 # collection of neurons
 class Layer:
@@ -138,7 +138,7 @@ class SNN:
 
 
     # Simulate the SNN for a given number of time steps
-    def run(self, time_steps=100):
+    def run(self, time_steps):
         # Create spike tracking for all neurons in all layers
         spikes_over_time = {layer_name: [[] for _ in layer.neurons] for layer_name, layer in self.layers.items()}
 
@@ -218,7 +218,7 @@ class SNN:
 
 
 # Simulation Parameters
-def fill_simulation_parameters(input_size=4, hidden_amount=1, hidden_size=3, output_size=2, timeframe=100):
+def fill_simulation_parameters(input_size=4, hidden_amount=0, hidden_size=3, output_size=2):
     layers = {"input": input_size}
     for i in range(1, hidden_amount + 1):
         layers[f"hidden{i}"] = hidden_size
@@ -231,4 +231,4 @@ layers = fill_simulation_parameters()
 # Network Initialization
 snn = SNN(layers)
 
-snn.run()
+snn.run(100)
