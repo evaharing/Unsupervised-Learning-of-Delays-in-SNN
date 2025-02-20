@@ -23,7 +23,6 @@ class Neuron:
         self.spike_duration = 0
         self.spike_occurred = 0
         self.spike_time = -1
-        self.last_spike_time = -1
 
     def generate_input_spike(self, t):
         # maintain spike for 10 ms
@@ -36,9 +35,10 @@ class Neuron:
             # continue spike
             return 1
 
-        # 10% chance of firing
+        # generate spike if no ongoing spike
         if random.uniform(0, 1) < 0.01:
             self.spike_time = t
+            self.membrane_potential = self.threshold
             self.spike_duration = self.membrane_time
             self.spike_occurred = 1
             return 1
@@ -83,7 +83,7 @@ class Neuron:
 
     # return if neuron spiked at time t
     def spike_occurred_at_time(self, t):
-        return 1 if self.spike_time <= t and (self.spike_duration > 0) else 0
+        return 1 if (self.spike_time <= t <= self.spike_time + self.membrane_time) else 0
 
 # collection of neurons
 class Layer:
@@ -145,9 +145,8 @@ class SNN:
         for t in range(time_steps):
             # Step 1: Generate input spikes
             for i, input_neuron in enumerate(self.layers["input"].neurons):
-                spike = input_neuron.generate_input_spike(t)
-                input_neuron.spike_occurred = spike  # Store spike state
-                spikes_over_time["input"][i].append(spike)
+                input_neuron.generate_input_spike(t)
+                spikes_over_time["input"][i].append(input_neuron.spike_occurred)
 
             # Step 2: Process each layer in order (except input)
             layer_names = list(self.layers.keys())[1:]  # Exclude "input" layer
@@ -219,7 +218,7 @@ class SNN:
 
 
 # Simulation Parameters
-def fill_simulation_parameters(input_size=4, hidden_amount=0, hidden_size=0, output_size=2, timeframe=100):
+def fill_simulation_parameters(input_size=4, hidden_amount=1, hidden_size=3, output_size=2, timeframe=100):
     layers = {"input": input_size}
     for i in range(1, hidden_amount + 1):
         layers[f"hidden{i}"] = hidden_size
