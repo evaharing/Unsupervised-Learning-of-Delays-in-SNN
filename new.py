@@ -165,7 +165,6 @@ class SNN:
                 # Store spike activity
                 for i, neuron in enumerate(layer.neurons):
                     spikes_over_time[layer_name][i].append(neuron.spike_occurred)
-                    neuron.spike_occurred = 0  # Reset for next time step
 
         # Plot results
         self.plot_spikes(spikes_over_time, time_steps)
