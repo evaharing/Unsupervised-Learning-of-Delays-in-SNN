@@ -1,5 +1,6 @@
 import random
 import matplotlib.pyplot as plt
+import numpy as np
 
 class Synapse:
     def __init__(self, weight, input_neuron, output_neuron, delay=0):
@@ -17,12 +18,13 @@ class Neuron:
 
         self.threshold = threshold
         self.reset_value = reset_value
-        self.membrane_potential = 0
+        self.membrane_potential = reset_value
         self.bias = bias
         self.membrane_time = 10
         self.spike_duration = 0
         self.spike_occurred = 0
         self.spike_time = -1
+        self.is_output = False
 
     def generate_input_spike(self, t):
         # maintain spike for 10 ms
@@ -48,6 +50,18 @@ class Neuron:
 
     # check if neuron spikes at time t
     def check_and_spike(self, t):
+        # spike output neuron for 10ms after spiking
+        if self.is_output:
+            if self.spike_duration > 0:
+                # Output neurons maintain their spike for 10 ms
+                self.spike_duration -= 1
+                if self.spike_duration == 0:
+                    self.membrane_potential = self.reset_value
+                    self.spike_occurred = 0
+                return 1
+            self.spike_occurred = 0
+            return 0
+
         # check if neuron spikes and maintain in spike for 10ms
         if self.spike_duration > 0:
             # reduce spike duration
@@ -98,10 +112,14 @@ class Layer:
         return [neuron.check_and_spike(t) for neuron in self.neurons]
 
 class SNN:
-    def __init__(self, layers):
-        self.layers = {name: Layer(size) for name, size in layers.items()}
+    def __init__(self, snn_layers):
+        self.layers = {name: Layer(size) for name, size in snn_layers.items()}
 
         self.fill_SNN()
+
+        for neuron in self.layers["output"].neurons:
+            neuron.is_output = True
+
 
     # bidirectional synapses between input and output neurons
     def fill_SNN(self):
@@ -114,7 +132,8 @@ class SNN:
             for input_neuron in current_layer_neurons:
                 for output_neuron in next_layer_neurons:
                     delay = 0
-                    synapse = Synapse(random.uniform(0, 1), input_neuron, output_neuron, delay)
+                    weight = np.random.normal(0, 0.2)
+                    synapse = Synapse(weight, input_neuron, output_neuron, delay)
     
                     # Forward connection (input -> output)
                     input_neuron.synapses_to_next_layer.append(synapse)
@@ -124,17 +143,34 @@ class SNN:
                     output_neuron.synapses_to_prev_layer.append(synapse)
                     output_neuron.previous_neurons.append(input_neuron)
 
+    # select 1 output neuron to fire
+    def select_output_neuron_to_spike(self):
+        output_neurons = self.layers["output"].neurons
 
-    #def fire_output_neuron(self, t):
-    #    # multinomial distribution to decide which output neuron fires
-    #    exp_membrane_potentials = [np.exp(neuron.membrane_potential) for neuron in self.output_neurons]
-    #    sum_exp = sum(exp_membrane_potentials)
-    #    probabilities = [exp_mp / sum_exp for exp_mp in exp_membrane_potentials]
-#
-    #    # Use multinomial distribution to decide which neuron fires
-    #    chosen_neuron_idx = np.random.choice(len(self.output_neurons), p=probabilities)
-    #    self.output_neurons[chosen_neuron_idx].spike_occurred = 1  # Mark the chosen neuron as having spiked
+        # early return if 1 output neuron currently fires
+        if sum(neuron.spike_duration > 0 for neuron in output_neurons) == 1:
+            return
 
+        membrane_potentials = np.array([neuron.membrane_potential for neuron in output_neurons])
+
+        # If all membrane potentials are below threshold, no neuron fires
+        if np.all(membrane_potentials <= 0):
+            for neuron in self.layers["output"].neurons:
+                neuron.spike_occurred = 0
+            return
+
+        # exponential membrane potentials
+        exp_potentials = np.exp(membrane_potentials)
+        probability = exp_potentials / np.sum(exp_potentials)
+
+        # Choose one neuron using multinomial sampling
+        fired_neuron = np.random.choice(len(output_neurons), p=probability)
+
+        # Set only the chosen neuron to fire
+        for i, neuron in enumerate(output_neurons):
+            neuron.spike_occurred = 1 if i == fired_neuron else 0
+            if neuron.spike_occurred:
+                neuron.spike_duration = neuron.membrane_time
 
 
     # Simulate the SNN for a given number of time steps
@@ -157,9 +193,13 @@ class SNN:
                 for neuron in layer.neurons:
                     neuron.calc_membrane_potential(t)
 
-                # Check for spiking
+                # check all neurons for spiking
                 for neuron in layer.neurons:
                     neuron.check_and_spike(t)
+
+                # chose 1 output neuron to fire
+                if layer_name == "output":
+                    self.select_output_neuron_to_spike()
 
                 # Store spike activity
                 for i, neuron in enumerate(layer.neurons):
@@ -218,12 +258,12 @@ class SNN:
 
 
 # Simulation Parameters
-def fill_simulation_parameters(input_size=4, hidden_amount=0, hidden_size=3, output_size=2):
-    layers = {"input": input_size}
+def fill_simulation_parameters(input_size=4, hidden_amount=0, hidden_size=2, output_size=5):
+    snn_layers = {"input": input_size}
     for i in range(1, hidden_amount + 1):
-        layers[f"hidden{i}"] = hidden_size
-    layers["output"] = output_size
-    return layers
+        snn_layers[f"hidden{i}"] = hidden_size
+    snn_layers["output"] = output_size
+    return snn_layers
 
 
 layers = fill_simulation_parameters()
