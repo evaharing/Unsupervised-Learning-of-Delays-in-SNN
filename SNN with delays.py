@@ -245,10 +245,11 @@ class SNN:
 
                 neuron_index += 1
 
+            num_neurons = len(self.layers[layer_name].neurons)
             # legend for each layer
             if layer_name not in layer_handles:
                 layer_handles[layer_name] = plt.Line2D([0], [0], color=color, linewidth=2,
-                                                       label=layer_name.capitalize())
+                                                       label=f"{layer_name.capitalize()} ({num_neurons} neurons)")
 
         plt.xlabel("Time Step")
         plt.ylabel("Neuron Index (by layer)")
