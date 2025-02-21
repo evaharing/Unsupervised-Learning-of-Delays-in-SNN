@@ -93,7 +93,7 @@ class Neuron:
             if spike_time >= 0:
                 membrane_potential += synapse.weight * synapse.input_neuron.spike_occurred_at_time(spike_time)
 
-        self.membrane_potential = membrane_potential
+        self.membrane_potential += membrane_potential
 
     # return if neuron spiked at time t
     def spike_occurred_at_time(self, t):
@@ -178,28 +178,36 @@ class SNN:
         # Create spike tracking for all neurons in all layers
         spikes_over_time = {layer_name: [[] for _ in layer.neurons] for layer_name, layer in self.layers.items()}
 
+        first_input_spike_occurred = False
+
         for t in range(time_steps):
-            # Step 1: Generate input spikes
+            # generate input spikes
             for i, input_neuron in enumerate(self.layers["input"].neurons):
                 input_neuron.generate_input_spike(t)
                 spikes_over_time["input"][i].append(input_neuron.spike_occurred)
 
-            # Step 2: Process each layer in order (except input)
+            # check if first input spike occurred
+            if not first_input_spike_occurred and any(neuron.spike_occurred for neuron in self.layers["input"].neurons):
+                first_input_spike_occurred = True
+
+            # process each layer in order (except input)
             layer_names = list(self.layers.keys())[1:]  # Exclude "input" layer
             for layer_name in layer_names:
                 layer = self.layers[layer_name]
 
-                # Compute membrane potentials
-                for neuron in layer.neurons:
-                    neuron.calc_membrane_potential(t)
+                # only allow spiking after first input spike
+                if first_input_spike_occurred:
+                    # compute membrane potentials
+                    for neuron in layer.neurons:
+                        neuron.calc_membrane_potential(t)
 
-                # check all neurons for spiking
-                for neuron in layer.neurons:
-                    neuron.check_and_spike(t)
+                    # check all neurons for spiking
+                    for neuron in layer.neurons:
+                        neuron.check_and_spike(t)
 
-                # chose 1 output neuron to fire
-                if layer_name == "output":
-                    self.select_output_neuron_to_spike()
+                    # chose 1 output neuron to fire
+                    if layer_name == "output":
+                        self.select_output_neuron_to_spike()
 
                 # Store spike activity
                 for i, neuron in enumerate(layer.neurons):
@@ -258,7 +266,7 @@ class SNN:
 
 
 # Simulation Parameters
-def fill_simulation_parameters(input_size=4, hidden_amount=0, hidden_size=2, output_size=5):
+def fill_simulation_parameters(input_size=4, hidden_amount=1, hidden_size=4, output_size=2):
     snn_layers = {"input": input_size}
     for i in range(1, hidden_amount + 1):
         snn_layers[f"hidden{i}"] = hidden_size
