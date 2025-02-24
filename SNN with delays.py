@@ -72,7 +72,7 @@ class Neuron:
         # spike output neuron for 10ms after spiking
         if self.is_output:
             if self.spike_duration > 0:
-                # Output neurons maintain their spike for 10 ms
+                # output neurons maintain spike for 10 ms
                 self.spike_duration -= 1
                 if self.spike_duration == 0:
                     self.membrane_potential = self.reset_value
@@ -95,8 +95,10 @@ class Neuron:
         # check if the neuron spikes at time t
         if self.membrane_potential >= self.threshold:
             self.spike_time = t
-            self.membrane_potential = self.reset_value  # Reset membrane potential after spike
-            self.spike_duration = self.membrane_time    # set duration to 10 ms membrane time
+            # reset membrane potential after spike
+            self.membrane_potential = self.reset_value
+            # set duration to 10 ms membrane time
+            self.spike_duration = self.membrane_time
             self.spike_occurred = 1
 
             # update incoming synapse weights
@@ -171,11 +173,11 @@ class SNN:
                     weight = np.random.normal(0, 1)
                     synapse = Synapse(weight, input_neuron, output_neuron, delay)
     
-                    # Forward connection (input -> output)
+                    # forward connection (input -> output)
                     input_neuron.synapses_to_next_layer.append(synapse)
                     input_neuron.next_neurons.append(output_neuron)
     
-                    # Backward connection (output <- input)
+                    # backward connection (output <- input)
                     output_neuron.synapses_to_prev_layer.append(synapse)
                     output_neuron.previous_neurons.append(input_neuron)
 
@@ -189,9 +191,9 @@ class SNN:
 
         membrane_potentials = np.array([neuron.membrane_potential for neuron in output_neurons])
 
-        # If all membrane potentials are below threshold, no neuron fires
+        # if all membrane potentials are below threshold, no neuron fires
         if np.all(membrane_potentials <= 0):
-            for neuron in self.layers["output"].neurons:
+            for neuron in output_neurons:
                 neuron.spike_occurred = 0
             return
 
@@ -199,17 +201,17 @@ class SNN:
         exp_potentials = np.exp(membrane_potentials)
         probability = exp_potentials / np.sum(exp_potentials)
 
-        # Choose one neuron using multinomial sampling
+        # select 1 output neuron to fire
         fired_neuron = np.random.choice(len(output_neurons), p=probability)
 
-        # Set only the chosen neuron to fire
+        # set only the chosen neuron to fire
         for i, neuron in enumerate(output_neurons):
             neuron.spike_occurred = 1 if i == fired_neuron else 0
             if neuron.spike_occurred:
                 neuron.spike_duration = neuron.membrane_time
 
 
-    # Simulate the SNN for a given number of time steps
+    # simulate the SNN for a given number of time steps
     def run(self, time_steps, eta=0.1):
         # spike tracking for all neurons in all layers
         spikes_over_time = {layer_name: [[] for _ in layer.neurons] for layer_name, layer in self.layers.items()}
@@ -241,18 +243,18 @@ class SNN:
                     for neuron in layer.neurons:
                         neuron.check_and_spike(t, eta)
 
-                    # chose 1 output neuron to fire
+                    # choose 1 output neuron to fire
                     if layer_name == "output":
                         self.select_output_neuron_to_spike()
 
-                # Store spike activity
+                # store spike activity
                 for i, neuron in enumerate(layer.neurons):
                     spikes_over_time[layer_name][i].append(neuron.spike_occurred)
 
-        # Plot results
+        # plot results
         self.plot_spikes(spikes_over_time, time_steps)
 
-    # Plot the spike trains of all neurons over time
+    # plot the spike trains of all neurons over time
     def plot_spikes(self, spikes_over_time, time_steps):
         plt.figure(figsize=(12, 6))
 
@@ -262,15 +264,15 @@ class SNN:
         }
         hidden_colors = ["green", "purple", "orange", "cyan"]
 
-        # Assign unique colors to hidden layers dynamically
+        # assign unique colors to hidden layers dynamically
         hidden_layer_names = [name for name in self.layers.keys() if "hidden" in name]
         for i, layer_name in enumerate(hidden_layer_names):
             layer_colors[layer_name] = hidden_colors[i % len(hidden_colors)]
 
         layer_handles = {}
-        neuron_index = 0  # Tracks global neuron index for the y-axis
+        neuron_index = 0  # tracks global neuron index for the y-axis
         for layer_name, spikes in spikes_over_time.items():
-            color = layer_colors.get(layer_name, "black")  # Default color if unknown layer
+            color = layer_colors.get(layer_name, "black")  # default color if unknown layer
 
             for neuron_idx, neuron_spikes in enumerate(spikes):
                 spike_times = [t for t, s in enumerate(neuron_spikes) if s == 1]
@@ -296,13 +298,12 @@ class SNN:
         plt.grid(axis="x", linestyle="--", alpha=0.7)
         plt.grid(axis="y", linestyle="--", alpha=0.7)
 
-        # Add the legend with layer colors
         plt.legend(handles=layer_handles.values(), title="Layers", loc="upper right")
 
         plt.show()
 
 
-# Simulation Parameters
+# simulation Parameters
 def fill_simulation_parameters(input_size=4, hidden_amount=1, hidden_size=4, output_size=2):
     snn_layers = {"input": input_size}
     for i in range(1, hidden_amount + 1):
