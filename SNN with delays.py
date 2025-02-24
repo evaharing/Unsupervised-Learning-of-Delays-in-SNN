@@ -112,15 +112,13 @@ class Neuron:
         return 0
 
     def calc_membrane_potential(self, t):
-        membrane_potential = self.bias
+        self.membrane_potential = self.bias
 
         for synapse in self.synapses_to_prev_layer:
             # delay the spike
             spike_time = t - synapse.delay
             if spike_time >= 0:
-                membrane_potential += synapse.weight * synapse.input_neuron.spike_occurred_at_time(spike_time)
-
-        self.membrane_potential += membrane_potential
+                self.membrane_potential += synapse.weight * synapse.input_neuron.spike_occurred_at_time(spike_time)
 
     # return if neuron spiked at time t
     def spike_occurred_at_time(self, t):
