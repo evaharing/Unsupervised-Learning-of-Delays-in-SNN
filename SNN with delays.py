@@ -2,6 +2,7 @@ import random
 import matplotlib.pyplot as plt
 import numpy as np
 
+membrane_time = 10
 class Synapse:
     def __init__(self, weight, input_neuron, output_neuron, delay=0):
         self.weight = weight
@@ -26,6 +27,27 @@ class Synapse:
 
         # clip weight
         self.weight = np.clip(self.weight, 0, 1)
+
+    def update_delay(self, eta_increase, eta_decrease, membrane_time):
+        # no update if no spike occurred
+        if self.input_neuron.spike_occurred == -1 or self.output_neuron.spike_occurred == -1:
+            return
+
+        # t_i
+        last_pre_synaptic_spike = self.input_neuron.spike_time
+        # t_*
+        last_post_synaptic_spike = self.output_neuron.spike_time
+
+        threshold_time = last_post_synaptic_spike - membrane_time / 2
+
+        # increase or decrease delay based on pre and post synaptic spike times
+        if last_pre_synaptic_spike < threshold_time and self.output_neuron.spike_occurred:
+            self.delay += eta_increase
+        elif last_pre_synaptic_spike > threshold_time and self.output_neuron.spike_occurred:
+            self.delay -= eta_decrease
+
+        # clip delay
+        self.delay = np.clip(self.delay, 0, 10)
 
 
 class Neuron:
@@ -68,7 +90,7 @@ class Neuron:
         return 0
 
     # check if neuron spikes at time t
-    def check_and_spike(self, t, eta):
+    def check_and_spike(self, t, eta, eta_increase, eta_decrease, membrane_time):
         # spike output neuron for 10ms after spiking
         if self.is_output:
             if self.spike_duration > 0:
@@ -104,6 +126,7 @@ class Neuron:
             # update incoming synapse weights
             for synapse in self.synapses_to_prev_layer:
                 synapse.update_weight(eta)
+                synapse.update_delay(eta_increase, eta_decrease, membrane_time)
 
             # update bias
             self.update_bias(eta)
@@ -146,8 +169,8 @@ class Layer:
         for neuron in self.neurons:
             neuron.calc_membrane_potential(t)
 
-    def get_spikes_in_layer(self, t, eta):
-        return [neuron.check_and_spike(t, eta) for neuron in self.neurons]
+    def get_spikes_in_layer(self, t, eta, eta_increase, eta_decrease):
+        return [neuron.check_and_spike(t, eta, eta_increase, eta_decrease, membrane_time) for neuron in self.neurons]
 
 class SNN:
     def __init__(self, snn_layers):
@@ -169,9 +192,8 @@ class SNN:
 
             for input_neuron in current_layer_neurons:
                 for output_neuron in next_layer_neurons:
-                    delay = 0
                     weight = np.random.normal(0, 1)
-                    synapse = Synapse(weight, input_neuron, output_neuron, delay)
+                    synapse = Synapse(weight, input_neuron, output_neuron)
     
                     # forward connection (input -> output)
                     input_neuron.synapses_to_next_layer.append(synapse)
@@ -212,7 +234,7 @@ class SNN:
 
 
     # simulate the SNN for a given number of time steps
-    def run(self, time_steps, eta=0.1):
+    def run(self, time_steps, eta=0.1, eta_increase=0.1, eta_decrease=0.1):
         # spike tracking for all neurons in all layers
         spikes_over_time = {layer_name: [[] for _ in layer.neurons] for layer_name, layer in self.layers.items()}
 
@@ -241,7 +263,7 @@ class SNN:
 
                     # check all neurons for spiking
                     for neuron in layer.neurons:
-                        neuron.check_and_spike(t, eta)
+                        neuron.check_and_spike(t, eta, eta_increase, eta_decrease, membrane_time)
 
                     # choose 1 output neuron to fire
                     if layer_name == "output":
@@ -317,4 +339,4 @@ layers = fill_simulation_parameters()
 # Network Initialization
 snn = SNN(layers)
 
-snn.run(100, 0.1)
+snn.run(100, 0.1, 0.1, 0.1)
