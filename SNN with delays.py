@@ -8,6 +8,25 @@ class Synapse:
         self.input_neuron = input_neuron
         self.output_neuron = output_neuron
         self.delay = delay
+        self.last_pre_spike_time = -1
+        self.last_post_spike_time = -1
+
+    def update_weight(self, eta):
+        # pre and post neuron spiked
+        if self.input_neuron.spike_occurred and self.output_neuron.spike_occurred:
+            self.weight += eta * (np.exp(-self.weight) - 1)
+
+        # only post neuron spiked
+        elif not self.input_neuron.spike_occurred and self.output_neuron.spike_occurred:
+            self.weight -= eta
+
+        # no neuron spiked do nothing (delta_wki = 0)
+        # if not self.output_neuron.spike_occurred:
+        #     self.weight += 0
+
+        # clip weight
+        self.weight = np.clip(self.weight, 0, 1)
+
 
 class Neuron:
     def __init__(self, threshold, reset_value, bias=0):
@@ -49,7 +68,7 @@ class Neuron:
         return 0
 
     # check if neuron spikes at time t
-    def check_and_spike(self, t):
+    def check_and_spike(self, t, eta):
         # spike output neuron for 10ms after spiking
         if self.is_output:
             if self.spike_duration > 0:
@@ -79,6 +98,14 @@ class Neuron:
             self.membrane_potential = self.reset_value  # Reset membrane potential after spike
             self.spike_duration = self.membrane_time    # set duration to 10 ms membrane time
             self.spike_occurred = 1
+
+            # update incoming synapse weights
+            for synapse in self.synapses_to_prev_layer:
+                synapse.update_weight(eta)
+
+            # update bias
+            self.update_bias(eta)
+
             return 1
 
         self.spike_occurred = 0
@@ -99,6 +126,17 @@ class Neuron:
     def spike_occurred_at_time(self, t):
         return 1 if (self.spike_time <= t < self.spike_time + self.membrane_time) else 0
 
+    def update_bias(self, eta):
+        if self.spike_occurred:
+            self.bias += eta * (np.exp(-self.bias) - 1)
+
+        # if no spike occurred do nothing (delta_bias = 0)
+        # if not self.spike_occurred:
+        #     self.bias += 0
+
+        self.bias = np.clip(self.bias, 0, 1)
+
+
 # collection of neurons
 class Layer:
     def __init__(self, size, threshold=1.0, reset_value=0.0):
@@ -108,8 +146,8 @@ class Layer:
         for neuron in self.neurons:
             neuron.calc_membrane_potential(t)
 
-    def get_spikes_in_layer(self, t):
-        return [neuron.check_and_spike(t) for neuron in self.neurons]
+    def get_spikes_in_layer(self, t, eta):
+        return [neuron.check_and_spike(t, eta) for neuron in self.neurons]
 
 class SNN:
     def __init__(self, snn_layers):
@@ -132,7 +170,7 @@ class SNN:
             for input_neuron in current_layer_neurons:
                 for output_neuron in next_layer_neurons:
                     delay = 0
-                    weight = np.random.normal(0, 0.2)
+                    weight = np.random.normal(0, 1)
                     synapse = Synapse(weight, input_neuron, output_neuron, delay)
     
                     # Forward connection (input -> output)
@@ -174,8 +212,8 @@ class SNN:
 
 
     # Simulate the SNN for a given number of time steps
-    def run(self, time_steps):
-        # Create spike tracking for all neurons in all layers
+    def run(self, time_steps, eta=0.1):
+        # spike tracking for all neurons in all layers
         spikes_over_time = {layer_name: [[] for _ in layer.neurons] for layer_name, layer in self.layers.items()}
 
         first_input_spike_occurred = False
@@ -191,7 +229,7 @@ class SNN:
                 first_input_spike_occurred = True
 
             # process each layer in order (except input)
-            layer_names = list(self.layers.keys())[1:]  # Exclude "input" layer
+            layer_names = list(self.layers.keys())[1:]
             for layer_name in layer_names:
                 layer = self.layers[layer_name]
 
@@ -203,7 +241,7 @@ class SNN:
 
                     # check all neurons for spiking
                     for neuron in layer.neurons:
-                        neuron.check_and_spike(t)
+                        neuron.check_and_spike(t, eta)
 
                     # chose 1 output neuron to fire
                     if layer_name == "output":
@@ -280,4 +318,4 @@ layers = fill_simulation_parameters()
 # Network Initialization
 snn = SNN(layers)
 
-snn.run(100)
+snn.run(100, 0.1)
