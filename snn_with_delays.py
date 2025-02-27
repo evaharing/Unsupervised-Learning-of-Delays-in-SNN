@@ -1,6 +1,8 @@
 import matplotlib.pyplot as plt
 import numpy as np
 
+membrane_time = 10
+
 class Synapse:
     def __init__(self, weight, input_neuron, output_neuron, delay=0):
         self.weight = weight
@@ -50,8 +52,10 @@ class Synapse:
 
 class Neuron:
     def __init__(self, threshold, reset_value, bias=0):
+        # Todo: remove?
         self.next_neurons = []
         self.previous_neurons = []
+
         self.synapses_to_next_layer = []
         self.synapses_to_prev_layer = []
 
@@ -88,7 +92,7 @@ class Neuron:
         return 0
 
     # check if neuron spikes at time t
-    def check_and_spike(self, t, eta, eta_increase, eta_decrease):
+    def process_spike_event(self, t, eta, eta_increase, eta_decrease):
         # spike output neuron for 10ms after spiking
         if self.is_output:
             if self.spike_duration > 0:
@@ -162,13 +166,6 @@ class Neuron:
 class Layer:
     def __init__(self, size, threshold=1.0, reset_value=0.0):
         self.neurons = [Neuron(threshold, reset_value) for _ in range(size)]
-
-    def calc_layer_membrane_potential(self, t):
-        for neuron in self.neurons:
-            neuron.calc_membrane_potential(t)
-
-    def get_spikes_in_layer(self, t, eta, eta_increase, eta_decrease):
-        return [neuron.check_and_spike(t, eta, eta_increase, eta_decrease) for neuron in self.neurons]
 
 class SNN:
     def __init__(self, snn_layers):
@@ -261,7 +258,7 @@ class SNN:
 
                     # check all neurons for spiking
                     for neuron in layer.neurons:
-                        neuron.check_and_spike(t, eta, eta_increase, eta_decrease)
+                        neuron.process_spike_event(t, eta, eta_increase, eta_decrease)
 
                     # choose 1 output neuron to fire
                     if layer_name == "output":
@@ -331,11 +328,10 @@ def fill_simulation_parameters(input_size=4, hidden_amount=1, hidden_size=4, out
     snn_layers["output"] = output_size
     return snn_layers
 
+if __name__ == "__main__":
+    layers = fill_simulation_parameters()
 
-layers = fill_simulation_parameters()
+    # Network Initialization
+    snn = SNN(layers)
 
-# Network Initialization
-snn = SNN(layers)
-
-membrane_time = 10
-snn.run(100, 0.1, 0.1, 0.1)
+    snn.run(100, 0.1, 0.1, 0.1)
