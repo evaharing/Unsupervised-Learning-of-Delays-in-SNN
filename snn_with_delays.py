@@ -91,28 +91,6 @@ class Neuron:
         self.spike_occurred = 0
         return 0
 
-    def generate_fixed_input_spikes(self, t):
-        # maintain spike for 10 ms
-        if self.spike_duration > 0:
-            self.spike_duration -= 1
-            # reset neuron
-            if self.spike_duration == 0:
-                self.membrane_potential = self.reset_value
-                self.spike_occurred = 0
-            # continue spike
-            return 1
-
-        # generate spike every 10 ms
-        if t % 10 == 0:
-            self.spike_time = t
-            self.membrane_potential = self.threshold
-            self.spike_duration = self.membrane_time
-            self.spike_occurred = 1
-            return 1
-
-        self.spike_occurred = 0
-        return 0
-
     # check if neuron spikes at time t
     def process_spike_event(self, t, eta, eta_increase, eta_decrease):
         # spike output neuron for 10ms after spiking
@@ -220,6 +198,37 @@ class SNN:
                     output_neuron.synapses_to_prev_layer.append(synapse)
                     output_neuron.previous_neurons.append(input_neuron)
 
+    def generate_fixed_interval_input_spikes(self, t):
+        for i, input_neuron in enumerate(self.layers["input"].neurons):
+            # only the first neuron spikes
+            if i == 0:
+                if input_neuron.spike_duration > 0:
+                    input_neuron.spike_duration -= 1
+                    if input_neuron.spike_duration == 0:
+                        input_neuron.membrane_potential = input_neuron.reset_value
+                        input_neuron.spike_occurred = 0
+                    continue
+
+                # spike every 10 ms
+                if t % 10 == 0:
+                    input_neuron.spike_time = t
+                    input_neuron.membrane_potential = input_neuron.threshold
+                    input_neuron.spike_duration = input_neuron.membrane_time
+                    input_neuron.spike_occurred = 1
+            else:
+                input_neuron.spike_occurred = 0
+
+    def generate_input_spikes(self, t, spike_mode):
+        if spike_mode == "random":
+            for neuron in self.layers["input"].neurons:
+                neuron.generate_random_input_spikes(t)
+        elif spike_mode == "fixed_intervals":
+            self.generate_fixed_interval_input_spikes(t)
+        else:
+            # default to random spikes
+            for neuron in self.layers["input"].neurons:
+                neuron.generate_random_input_spikes(t)
+
     # select 1 output neuron to fire
     def select_output_neuron_to_spike(self):
         output_neurons = self.layers["output"].neurons
@@ -250,17 +259,31 @@ class SNN:
                 neuron.spike_duration = neuron.membrane_time
 
 
-    # simulate the SNN for a given number of time steps
-    def run(self, time_steps, eta=0.1, eta_increase=0.1, eta_decrease=0.1):
+    def run(self, time_steps, spike_mode="random", eta=0.1, eta_increase=0.1, eta_decrease=0.1):
+        """
+        simulate SNN for a given number of time steps
+
+        :param time_steps: how many time steps to simulate
+        :param spike_mode: how input spikes are generated
+        :param eta: learning rate
+        :param eta_increase: learning rate for increasing delays
+        :param eta_decrease: learning rate for decreasing delays
+        :return:
+        """
+
         # spike tracking for all neurons in all layers
         spikes_over_time = {layer_name: [[] for _ in layer.neurons] for layer_name, layer in self.layers.items()}
+
+        # track output spike times
+        output_spike_times = {i: [] for i in range(len(self.layers["output"].neurons))}
 
         first_input_spike_occurred = False
 
         for t in range(time_steps):
             # generate input spikes
+            self.generate_input_spikes(t, spike_mode)
+            
             for i, input_neuron in enumerate(self.layers["input"].neurons):
-                input_neuron.generate_random_input_spikes(t)
                 spikes_over_time["input"][i].append(input_neuron.spike_occurred)
 
             # check if first input spike occurred
@@ -290,8 +313,17 @@ class SNN:
                 for i, neuron in enumerate(layer.neurons):
                     spikes_over_time[layer_name][i].append(neuron.spike_occurred)
 
+                # store spike times for output neurons
+                for i, neuron in enumerate(self.layers["output"].neurons):
+                    if neuron.spike_occurred:
+                        output_spike_times[i].append(t)
+
         # plot results
         self.plot_spikes(spikes_over_time, time_steps)
+
+        print("Output neuron spike times:")
+        for neuron_idx, spikes in output_spike_times.items():
+            print(f"Neuron {neuron_idx}: {spikes}")
 
     # plot the spike trains of all neurons over time
     def plot_spikes(self, spikes_over_time, time_steps):
@@ -356,4 +388,4 @@ if __name__ == "__main__":
     # Network Initialization
     snn = SNN(layers)
 
-    snn.run(100, 0.1, 0.1, 0.1)
+    snn.run(100, "fixed_intervals", 0.1, 0.1, 0.1)
