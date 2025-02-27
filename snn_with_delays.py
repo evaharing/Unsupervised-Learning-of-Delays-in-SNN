@@ -69,7 +69,7 @@ class Neuron:
         self.spike_time = -1
         self.is_output = False
 
-    def generate_input_spike(self, t):
+    def generate_random_input_spikes(self, t):
         # maintain spike for 10 ms
         if self.spike_duration > 0:
             self.spike_duration -= 1
@@ -82,6 +82,28 @@ class Neuron:
 
         # generate spike if no ongoing spike
         if np.random.uniform(0, 1) < 0.01:
+            self.spike_time = t
+            self.membrane_potential = self.threshold
+            self.spike_duration = self.membrane_time
+            self.spike_occurred = 1
+            return 1
+
+        self.spike_occurred = 0
+        return 0
+
+    def generate_fixed_input_spikes(self, t):
+        # maintain spike for 10 ms
+        if self.spike_duration > 0:
+            self.spike_duration -= 1
+            # reset neuron
+            if self.spike_duration == 0:
+                self.membrane_potential = self.reset_value
+                self.spike_occurred = 0
+            # continue spike
+            return 1
+
+        # generate spike every 10 ms
+        if t % 10 == 0:
             self.spike_time = t
             self.membrane_potential = self.threshold
             self.spike_duration = self.membrane_time
@@ -238,7 +260,7 @@ class SNN:
         for t in range(time_steps):
             # generate input spikes
             for i, input_neuron in enumerate(self.layers["input"].neurons):
-                input_neuron.generate_input_spike(t)
+                input_neuron.generate_random_input_spikes(t)
                 spikes_over_time["input"][i].append(input_neuron.spike_occurred)
 
             # check if first input spike occurred
