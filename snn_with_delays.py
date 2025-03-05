@@ -56,14 +56,15 @@ class Synapse:
 
 
 class Neuron:
-    def __init__(self, threshold, reset_value, bias=0):
+    def __init__(self, threshold, reset_value):
         self.synapses_to_next_layer = []
         self.synapses_to_prev_layer = []
 
         self.threshold = threshold
         self.reset_value = reset_value
         self.membrane_potential = reset_value
-        self.bias = bias
+        # random bias
+        self.bias = np.random.uniform(-0.1, 0.1)
         self.membrane_time = 10
         self.spike_duration = 0
         self.spike_occurred = False
@@ -149,6 +150,11 @@ class Neuron:
         # if no spike occurred do nothing (delta_bias = 0)
         # if not self.spike_occurred:
         #     self.bias += 0
+
+        # TODO ask prof about this
+        else:
+            # If no spike occurred, try another form of gradual bias update
+            self.bias += eta * (np.exp(-self.bias) - 1) * 0.1  # Gradual update when no spike
 
         self.bias = np.clip(self.bias, 0, 1)
 
@@ -297,6 +303,28 @@ class SNN:
 
         plt.show()
 
+    def _print_results(self, output_spike_times):
+        print("\nFinal Results:\n" + "=" * 30)
+
+        # Print final bias values for all neurons
+        print("\nFinal Bias Values:")
+        for layer_name, layer in self.layers.items():
+            print(f"{layer_name.capitalize()} Layer: {[neuron.bias for neuron in layer.neurons]}")
+
+        # Print final synaptic weights
+        print("\nFinal Synaptic Weights:")
+        for layer_name, layer in self.layers.items():
+            for neuron_idx, neuron in enumerate(layer.neurons):
+                weights = [synapse.weight for synapse in neuron.synapses_to_next_layer]
+                if weights:
+                    print(f"{layer_name.capitalize()} Neuron {neuron_idx}: {weights}")
+
+        # Print output neuron spike times
+        print("\nOutput neuron spike times:")
+        for neuron_idx, spikes in output_spike_times.items():
+            print(f"Neuron {neuron_idx}: {spikes}")
+
+        print("=" * 30)
 
     def run(self, time_steps, spike_mode=InputSpikeMode.RANDOM, eta=0.1, eta_increase=0.1, eta_decrease=0.1):
         """
@@ -352,30 +380,20 @@ class SNN:
                 for i, neuron in enumerate(layer.neurons):
                     spikes_over_time[layer_name][i].append(neuron.spike_occurred)
 
-                # store spike times for output neurons
-                for i, neuron in enumerate(self.layers["output"].neurons):
-                    if neuron.spike_occurred:
-                        output_spike_times[i].append(t)
-
-            # weight values over time
-            if t % 10 == 0:
-                print(
-                    f"Time {t}: Synaptic Weights = {[synapse.weight for synapse in self.layers['input'].neurons[0].synapses_to_next_layer]}")
-
-            # bias values over time
-            if t % 10 == 0:
-                print(f"Time {t}: Bias Values = {[neuron.bias for neuron in self.layers['input'].neurons]}")
+            # store spike times for output neurons
+            for i, neuron in enumerate(self.layers["output"].neurons):
+                if neuron.spike_occurred:
+                    output_spike_times[i].append(t)
 
         # plot results
         self._plot_spikes(spikes_over_time, time_steps)
 
-        print("Output neuron spike times:")
-        for neuron_idx, spikes in output_spike_times.items():
-            print(f"Neuron {neuron_idx}: {spikes}")
+        # print results
+        self._print_results(output_spike_times)
 
 
 # simulation Parameters
-def fill_simulation_parameters(input_size=4, hidden_amount=1, hidden_size=4, output_size=2):
+def fill_simulation_parameters(input_size=4, hidden_amount=0, hidden_size=0, output_size=2):
     snn_layers = {"input": input_size}
     for i in range(1, hidden_amount + 1):
         snn_layers[f"hidden{i}"] = hidden_size
@@ -383,9 +401,9 @@ def fill_simulation_parameters(input_size=4, hidden_amount=1, hidden_size=4, out
     return snn_layers
 
 if __name__ == "__main__":
-    layers = fill_simulation_parameters(5, 1, 2, 3)
+    layers = fill_simulation_parameters(3, 0, 0, 2)
 
     # Network Initialization
     snn = SNN(layers)
 
-    snn.run(100, SNN.InputSpikeMode.RANDOM, 0.1, 0.1, 0.1)
+    snn.run(100, SNN.InputSpikeMode.RANDOM, 0.1, 1, 0.1)
