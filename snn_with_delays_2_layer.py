@@ -3,6 +3,8 @@ import numpy as np
 from enum import Enum, auto
 
 membrane_time = 10
+t_star = 60
+T = 80
 
 class Synapse:
     def __init__(self, input_neuron, output_neuron, weight, delay):
@@ -245,9 +247,9 @@ class SNN:
                                                        label=f"{layer_name.capitalize()} ({num_neurons} neurons)")
         plt.xlabel("Time Step")
         plt.ylabel("Neuron Index (by layer)")
-        plt.title("Spike Train of Neurons Over Time")
+        plt.title("Spikes of Neurons Over Time")
         plt.yticks(range(neuron_index))
-        plt.xticks(range(0, time_steps + 1, max(1, time_steps // 10)))
+        plt.xticks(range(0, time_steps + 1, max(1, time_steps // 8)))
         plt.xlim(0, time_steps)
         plt.grid(axis="x", linestyle="--", alpha=0.7)
         plt.grid(axis="y", linestyle="--", alpha=0.7)
@@ -268,11 +270,11 @@ class SNN:
         plt.grid(True)
         plt.show()
 
-    def _print_results_at_time(self, t_star, output_membrane_potentials, spiking_output_neuron, probabilities):
-        print(f"Results at time Step: {t_star}\n" + "=" * 30)
+    def _print_results_at_time(self, t, output_membrane_potentials, spiking_output_neuron, probabilities):
+        print(f"Results at time Step: {t}\n" + "=" * 30)
 
         for i, potential in output_membrane_potentials.items():
-            print(f"Output Neuron {i}: Membrane Potential = {potential[t_star]:.4f}")
+            print(f"Output Neuron {i}: Membrane Potential = {potential[t]:.4f}")
 
         if spiking_output_neuron is not None:
             print(f"Neuron {spiking_output_neuron} selected to fire.")
@@ -284,7 +286,6 @@ class SNN:
                 print(f"Output Neuron {i}: Spiking Probability = {prob:.4f}")
 
         print("=" * 40 + "\n")
-
 
 
     def _print_results(self, output_spikes):
@@ -336,7 +337,7 @@ class SNN:
                 if neuron.spike_occurred:
                     output_spikes[i].append(t)
 
-            if t == 60:
+            if t == t_star:
                 self._print_results_at_time(t, output_membrane_potentials, spiking_output_neuron, probabilities)
 
         self._plot_spikes(spike_activity, time_steps)
@@ -347,4 +348,4 @@ class SNN:
 if __name__ == "__main__":
     layers = {"input": 3, "output": 2}
     snn = SNN(layers)
-    snn.run(80, SNN.InputSpikeMode.FIXED, 0.1, 0.1, 0.1)
+    snn.run(T, SNN.InputSpikeMode.FIXED, 0.1, 0.1, 0.1)
