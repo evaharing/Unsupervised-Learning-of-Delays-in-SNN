@@ -68,35 +68,22 @@ class SNN:
         for i, output_neuron in enumerate(output_neurons):
             for j, input_neuron in enumerate(input_neurons):
                 delay = predefined_delays[i][j] if i < len(predefined_delays) and j < len(predefined_delays[i]) else 0
-                weight = 1
+                weight = 0.1
                 synapse = Synapse(input_neuron, output_neuron, weight, delay)
 
                 input_neuron.synapses_to_next_layer.append(synapse)
                 output_neuron.synapses_to_prev_layer.append(synapse)
 
     def _spike_fixed(self, t):
+        spike_times = {0: 10, 1: 25, 2: 40}
+
         for i, input_neuron in enumerate(self.neurons["input"]):
-            if i == 0 and t == 10:
+            if t == spike_times.get(i, -1):
                 input_neuron.spike_time = t
                 input_neuron.membrane_potential = input_neuron.threshold
-                input_neuron.spike_duration = input_neuron.membrane_time
+                input_neuron.spike_duration = 10
                 input_neuron.spike_occurred = True
-            elif i == 1 and t == 25:
-                input_neuron.spike_time = t
-                input_neuron.membrane_potential = input_neuron.threshold
-                input_neuron.spike_duration = input_neuron.membrane_time
-                input_neuron.spike_occurred = True
-            elif i == 2 and t == 40:
-                input_neuron.spike_time = t
-                input_neuron.membrane_potential = input_neuron.threshold
-                input_neuron.spike_duration = input_neuron.membrane_time
-                input_neuron.spike_occurred = True
-            else:
-                if input_neuron.spike_duration > 0:
-                    input_neuron.spike_duration -= 1
-                    if input_neuron.spike_duration == 0:
-                        input_neuron.membrane_potential = input_neuron.reset_value
-                        input_neuron.spike_occurred = False
+            input_neuron.maintain_spike_duration()
 
     def _select_output_neuron_to_spike(self):
         output_neurons = self.neurons["output"]
