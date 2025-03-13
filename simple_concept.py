@@ -176,13 +176,15 @@ class SNN:
 
         print("=" * 40 + "\n")
 
-    def _print_results(self, output_spikes):
+    def _print_results(self):
         print("Final Results:\n" + "=" * 30)
-        print("\nFinal Bias Values:")
+        print("Final Bias Values:")
+        print("-" * 20)
         for layer_name, neurons in self.neurons.items():
             print(f"{layer_name.capitalize()} Layer: {[neuron.bias for neuron in neurons]}")
 
         print("\nFinal Synaptic Weights and Delays:")
+        print("-" * 20)
         for layer_name, neurons in self.neurons.items():
             for neuron_idx, neuron in enumerate(neurons):
                 weights = [synapse.weight for synapse in neuron.synapses_to_next_layer]
@@ -192,9 +194,7 @@ class SNN:
                     print(f"{layer_name.capitalize()} Neuron {neuron_idx}:")
                     print(f"  Weights: {weights}")
                     print(f"  Delays:  {delays}")
-        print("\nOutput neuron spike times:")
-        for neuron_idx, spikes in output_spikes.items():
-            print(f"Neuron {neuron_idx}: {spikes}")
+
         print("=" * 30)
 
     def run(self, time_steps, eta, eta_increase, eta_decrease):
@@ -202,7 +202,7 @@ class SNN:
             "input": [[] for _ in self.neurons["input"]],
             "output": [[] for _ in self.neurons["output"]]
         }
-        output_spikes = {i: [] for i in range(len(self.neurons["output"]))}
+
         output_membrane_potentials = {i: [] for i in range(len(self.neurons["output"]))}
 
         for t in range(time_steps):
@@ -221,8 +221,6 @@ class SNN:
 
             for i, neuron in enumerate(self.neurons["output"]):
                 spike_activity["output"][i].append(neuron.spike_occurred_at_time(t))
-                if neuron.spike_occurred_at_time(t):
-                    output_spikes[i].append(t)
 
             if t == t_star:
                 self._print_results_at_time(t, output_membrane_potentials, spiking_output_neuron, probabilities)
@@ -230,7 +228,8 @@ class SNN:
 
         self._plot_spikes(spike_activity, time_steps)
         self._plot_output_membrane_potentials(output_membrane_potentials, time_steps)
-        self._print_results(output_spikes)
+        self._print_results()
+
 
 if __name__ == "__main__":
     layers = {"input": 3, "output": 2}
