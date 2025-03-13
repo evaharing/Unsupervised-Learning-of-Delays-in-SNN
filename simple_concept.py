@@ -19,7 +19,6 @@ class Neuron:
         self.membrane_time = 10
         self.spike_duration = 0
         self.spike_time = -1
-        self.is_output = False
 
     # hold spike for 10 ms
     def maintain_spike_duration(self):
@@ -48,8 +47,6 @@ class SNN:
     def __init__(self, snn_layers):
         self.neurons = {name: [Neuron() for _ in range(size)] for name, size in snn_layers.items()}
         self._generate_synapses()
-        for neuron in self.neurons["output"]:
-            neuron.is_output = True
 
     def _generate_synapses(self):
         input_neurons = self.neurons["input"]
