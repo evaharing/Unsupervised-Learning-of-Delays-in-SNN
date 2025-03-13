@@ -10,13 +10,11 @@ class Synapse:
         self.delay = delay
 
 class Neuron:
-    def __init__(self, threshold, reset_value):
+    def __init__(self):
         self.synapses_to_next_layer = []
         self.synapses_to_prev_layer = []
 
-        self.threshold = threshold
-        self.reset_value = reset_value
-        self.membrane_potential = reset_value
+        self.membrane_potential = 0
         self.bias = 0
         self.membrane_time = 10
         self.spike_duration = 0
@@ -29,7 +27,7 @@ class Neuron:
         if self.spike_duration > 0:
             self.spike_duration -= 1
             if self.spike_duration == 0:
-                self.membrane_potential = self.reset_value
+                self.membrane_potential = 0
                 self.spike_occurred = False
 
     # membrane potential calculation at time t
@@ -47,7 +45,7 @@ class Neuron:
 
 class SNN:
     def __init__(self, snn_layers):
-        self.neurons = {name: [Neuron(1.0, 0.0) for _ in range(size)] for name, size in snn_layers.items()}
+        self.neurons = {name: [Neuron() for _ in range(size)] for name, size in snn_layers.items()}
         self._generate_synapses()
         for neuron in self.neurons["output"]:
             neuron.is_output = True
@@ -76,7 +74,7 @@ class SNN:
 
     def _spike_fixed(self, t):
         spike_times = {
-            0: [10, 50],
+            0: [10],
             1: [25],
             2: [40]
         }
@@ -84,7 +82,7 @@ class SNN:
         for i, input_neuron in enumerate(self.neurons["input"]):
             if t in spike_times.get(i, []):
                 input_neuron.spike_time = t
-                input_neuron.membrane_potential = input_neuron.threshold
+                input_neuron.membrane_potential = 1
                 input_neuron.spike_duration = input_neuron.membrane_time
                 input_neuron.spike_occurred = True
 
