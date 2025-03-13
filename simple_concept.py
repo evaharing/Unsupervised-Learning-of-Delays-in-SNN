@@ -112,13 +112,13 @@ class SNN:
         probabilities = exp_potentials / np.sum(exp_potentials)
 
         # randomly select output neuron to spike based on probabilities
-        fired_neuron = np.random.choice(len(output_neurons), p=probabilities)
+        selected = np.random.choice(len(output_neurons), p=probabilities)
         for i, neuron in enumerate(output_neurons):
-            neuron.spike_occurred = (i == fired_neuron)
+            neuron.spike_occurred = (i == selected)
             if neuron.spike_occurred:
                 neuron.spike_duration = neuron.membrane_time
 
-        return fired_neuron, probabilities
+        return selected, probabilities
 
     def _plot_spikes(self, spike_activity, time_steps):
         plt.figure(figsize=(12, 6))
@@ -214,14 +214,12 @@ class SNN:
         for t in range(time_steps):
             self._spike_fixed(t)
 
-            for i, input_neuron in enumerate(self.neurons["input"]):
-                spike_activity["input"][i].append(input_neuron.spike_occurred)
+            for i, neuron in enumerate(self.neurons["input"]):
+                spike_activity["input"][i].append(neuron.spike_occurred)
 
-            for i, output_neuron in enumerate(self.neurons["output"]):
-                output_neuron.calc_membrane_potential(t)
-                output_membrane_potentials[i].append(output_neuron.membrane_potential)
-
-            for neuron in self.neurons["output"]:
+            for i, neuron in enumerate(self.neurons["output"]):
+                neuron.calc_membrane_potential(t)
+                output_membrane_potentials[i].append(neuron.membrane_potential)
                 neuron.maintain_spike_duration()
 
             spiking_output_neuron, probabilities = self._select_output_neuron_to_spike()
