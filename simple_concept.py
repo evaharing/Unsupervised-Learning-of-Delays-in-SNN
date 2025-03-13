@@ -75,10 +75,14 @@ class SNN:
                 output_neuron.synapses_to_prev_layer.append(synapse)
 
     def _spike_fixed(self, t):
-        spike_times = {0: 10, 1: 25, 2: 40}
+        spike_times = {
+            0: [10, 50],
+            1: [25],
+            2: [40]
+        }
 
         for i, input_neuron in enumerate(self.neurons["input"]):
-            if t == spike_times.get(i, -1):
+            if t in spike_times.get(i, []):
                 input_neuron.spike_time = t
                 input_neuron.membrane_potential = input_neuron.threshold
                 input_neuron.spike_duration = input_neuron.membrane_time
