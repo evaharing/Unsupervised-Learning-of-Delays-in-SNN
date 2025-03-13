@@ -53,10 +53,10 @@ class SNN:
         output_neurons = self.neurons["output"]
 
         # fixed delays for synapses
-        #delays = [[10, 30, 17], [15, 15, 15]]
+        delays = [[10, 30, 17], [15, 15, 15]]
 
         # no delays for input neurons
-        delays = [[0, 0, 0], [0, 0, 0]]
+        # delays = [[0, 0, 0], [0, 0, 0]]
 
         # random delays for synapses
         # delays = np.random.randint(5, 20, (len(output_neurons), len(input_neurons)))
@@ -150,7 +150,7 @@ class SNN:
         plt.figure(figsize=(12, 8))
 
         for i, potentials in output_membrane_potentials.items():
-            plt.plot(range(time_steps), potentials, label=f"Output Neuron {i}")
+            plt.plot(range(time_steps), potentials, label=f"Output Neuron {i}", drawstyle="steps-post")
 
         plt.title("Membrane Potentials of Output Neurons Over Time")
         plt.xlabel("Time Step")
