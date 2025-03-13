@@ -197,7 +197,7 @@ class SNN:
 
         print("=" * 30)
 
-    def run(self, time_steps, eta, eta_increase, eta_decrease):
+    def run(self, time_steps):
         spike_activity = {
             "input": [[] for _ in self.neurons["input"]],
             "output": [[] for _ in self.neurons["output"]]
@@ -237,4 +237,4 @@ if __name__ == "__main__":
 
     t_star = 60
     T = 80
-    snn.run(T, 0.1, 0.1, 0.1)
+    snn.run(T)
