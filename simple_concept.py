@@ -58,16 +58,18 @@ class SNN:
         input_neurons = self.neurons["input"]
         output_neurons = self.neurons["output"]
 
-        predefined_delays = [
-            [10, 30, 17],   # Delays for output neuron 1
-            [15, 15, 15]    # Delays for output neuron 2
-        ]
+        # fixed delays for synapses
+        # delays = [[10, 30, 17], [15, 15, 15]]
 
-        predefined_delays = [[0, 0, 0], [0, 0, 0]]
+        # no delays for input neurons
+        delays = [[0, 0, 0], [0, 0, 0]]
+
+        # random delays for synapses
+        # delays = np.random.randint(5, 20, (len(output_neurons), len(input_neurons)))
 
         for i, output_neuron in enumerate(output_neurons):
             for j, input_neuron in enumerate(input_neurons):
-                delay = predefined_delays[i][j] if i < len(predefined_delays) and j < len(predefined_delays[i]) else 0
+                delay = delays[i][j] if i < len(delays) and j < len(delays[i]) else 0
                 weight = 0.1
                 synapse = Synapse(input_neuron, output_neuron, weight, delay)
 
