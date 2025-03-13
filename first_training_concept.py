@@ -114,8 +114,10 @@ class SNN:
 
         return selected, probabilities
 
-    def _update_parameters(self, spike_activity, output_membrane_potentials, eta):
-        pass
+    def _update_parameters(self, spike_activity):
+        input_spikes = spike_activity["input"]
+        output_spikes = spike_activity["output"]
+
 
     def _plot_spikes(self, spike_activity, time_steps):
         plt.figure(figsize=(12, 6))
@@ -241,8 +243,7 @@ class SNN:
             spike_activity, output_membrane_potentials = self.run(time_steps)
 
             # update weights, biases and delays
-            eta = 0.1
-            self._update_parameters(spike_activity, output_membrane_potentials, eta)
+            self._update_parameters(spike_activity)
 
 
 
@@ -252,4 +253,4 @@ if __name__ == "__main__":
 
     t_star = 60
     T = 80
-    snn.run(T)
+    snn.train(T)
