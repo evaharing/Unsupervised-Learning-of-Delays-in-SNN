@@ -40,6 +40,9 @@ class Neuron:
 
     # return if neuron spiked at time t
     def spike_occurred_at_time(self, t):
+        # no spike occurred
+        if self.spike_time == -1:
+            return 0
         return 1 if (self.spike_time <= t < self.spike_time + self.membrane_time) else 0
 
 
@@ -55,7 +58,7 @@ class SNN:
         output_neurons = self.neurons["output"]
 
         # fixed delays for synapses
-        # delays = [[10, 30, 17], [15, 15, 15]]
+        #delays = [[10, 30, 17], [15, 15, 15]]
 
         # no delays for input neurons
         delays = [[0, 0, 0], [0, 0, 0]]
