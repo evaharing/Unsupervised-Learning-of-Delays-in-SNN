@@ -26,9 +26,7 @@ class Neuron:
 
     # hold spike for 10 ms
     def maintain_spike_duration(self):
-        # spike output neuron for 10ms after spiking
         if self.spike_duration > 0:
-            # output neurons maintain spike for 10 ms
             self.spike_duration -= 1
             if self.spike_duration == 0:
                 self.membrane_potential = self.reset_value
@@ -83,9 +81,8 @@ class SNN:
             if t == spike_times.get(i, -1):
                 input_neuron.spike_time = t
                 input_neuron.membrane_potential = input_neuron.threshold
-                input_neuron.spike_duration = 10
+                input_neuron.spike_duration = input_neuron.membrane_time
                 input_neuron.spike_occurred = True
-            input_neuron.maintain_spike_duration()
 
     def _select_output_neuron_to_spike(self):
         output_neurons = self.neurons["output"]
@@ -216,6 +213,7 @@ class SNN:
 
             for i, neuron in enumerate(self.neurons["input"]):
                 spike_activity["input"][i].append(neuron.spike_occurred)
+                neuron.maintain_spike_duration()
 
             for i, neuron in enumerate(self.neurons["output"]):
                 neuron.calc_membrane_potential(t)
