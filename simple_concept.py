@@ -18,7 +18,6 @@ class Neuron:
         self.bias = 0
         self.membrane_time = 10
         self.spike_duration = 0
-        self.spike_occurred = False
         self.spike_time = -1
         self.is_output = False
 
@@ -28,7 +27,6 @@ class Neuron:
             self.spike_duration -= 1
             if self.spike_duration == 0:
                 self.membrane_potential = 0
-                self.spike_occurred = False
 
     # membrane potential calculation at time t
     def calc_membrane_potential(self, t):
@@ -87,9 +85,8 @@ class SNN:
                 input_neuron.spike_time = t
                 input_neuron.membrane_potential = 1
                 input_neuron.spike_duration = input_neuron.membrane_time
-                input_neuron.spike_occurred = True
 
-    def _select_output_neuron_to_spike(self):
+    def _select_output_neuron_to_spike(self, t):
         output_neurons = self.neurons["output"]
 
         # one neuron already spikes
@@ -105,8 +102,6 @@ class SNN:
 
         # no neuron spikes
         if np.all(membrane_potentials <= 0):
-            for neuron in output_neurons:
-                neuron.spike_occurred = False
             return None, np.zeros(len(output_neurons))
 
         # multinomial distribution to select output neuron to spike
@@ -116,8 +111,8 @@ class SNN:
         # randomly select output neuron to spike based on probabilities
         selected = np.random.choice(len(output_neurons), p=probabilities)
         for i, neuron in enumerate(output_neurons):
-            neuron.spike_occurred = (i == selected)
-            if neuron.spike_occurred:
+            if i == selected:
+                neuron.spike_time = t
                 neuron.spike_duration = neuron.membrane_time
 
         return selected, probabilities
@@ -217,7 +212,7 @@ class SNN:
             self._spike_fixed(t)
 
             for i, neuron in enumerate(self.neurons["input"]):
-                spike_activity["input"][i].append(neuron.spike_occurred)
+                spike_activity["input"][i].append(neuron.spike_occurred_at_time(t))
                 neuron.maintain_spike_duration()
 
             for i, neuron in enumerate(self.neurons["output"]):
@@ -225,11 +220,11 @@ class SNN:
                 output_membrane_potentials[i].append(neuron.membrane_potential)
                 neuron.maintain_spike_duration()
 
-            spiking_output_neuron, probabilities = self._select_output_neuron_to_spike()
+            spiking_output_neuron, probabilities = self._select_output_neuron_to_spike(t)
 
             for i, neuron in enumerate(self.neurons["output"]):
-                spike_activity["output"][i].append(neuron.spike_occurred)
-                if neuron.spike_occurred:
+                spike_activity["output"][i].append(neuron.spike_occurred_at_time(t))
+                if neuron.spike_occurred_at_time(t):
                     output_spikes[i].append(t)
 
             if t == t_star:
