@@ -33,7 +33,8 @@ class Neuron:
 
         for synapse in self.synapses_to_prev_layer:
             spike_time = t - synapse.delay
-            self.membrane_potential += synapse.weight * synapse.input_neuron.spike_occurred_at_time(spike_time)
+            if spike_time >= 0:
+                self.membrane_potential += synapse.weight * synapse.input_neuron.spike_occurred_at_time(spike_time)
 
     # return if neuron spiked at time t
     def spike_occurred_at_time(self, t):
