@@ -168,7 +168,7 @@ class SNN:
         plt.figure(figsize=(12, 8))
 
         for i, potentials in output_membrane_potentials.items():
-            plt.plot(range(time_steps), potentials, label=f"Output Neuron {i}", drawstyle="steps-post")
+            plt.plot(range(time_steps), potentials, label=f"Output Neuron {i + 1}", drawstyle="steps-post")
 
         plt.title("Membrane Potentials of Output Neurons Over Time")
         plt.xlabel("Time Step")
