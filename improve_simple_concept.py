@@ -18,7 +18,7 @@ class Neuron:
         self.bias = 0
         self.membrane_time = 10
         self.spike_duration = 0
-        self.spike_time = -1
+        self.last_spike_time = -1
 
     # hold spike for 10 ms
     def maintain_spike_duration(self):
@@ -39,9 +39,9 @@ class Neuron:
     # return if neuron spiked at time t
     def spike_occurred_at_time(self, t):
         # no spike occurred
-        if self.spike_time == -1:
+        if self.last_spike_time == -1:
             return 0
-        return 1 if (self.spike_time <= t < self.spike_time + self.membrane_time) else 0
+        return 1 if (self.last_spike_time <= t < self.last_spike_time + self.membrane_time) else 0
 
 
 class SNN:
