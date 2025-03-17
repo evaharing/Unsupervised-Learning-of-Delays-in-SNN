@@ -54,10 +54,10 @@ class SNN:
         output_neurons = self.neurons["output"]
 
         # fixed delays for synapses
-        delays = [[10, 30, 17], [15, 15, 15]]
+        # delays = [[10, 30, 17], [15, 15, 15]]
 
         # no delays for input neurons
-        # delays = [[0, 0, 0], [0, 0, 0]]
+        delays = [[0, 0, 0], [0, 0, 0]]
 
         # random delays for synapses
         # delays = np.random.randint(5, 20, (len(output_neurons), len(input_neurons)))
@@ -115,30 +115,47 @@ class SNN:
 
         return selected, probabilities
 
-    def _plot_spikes(self, spike_activity, time_steps):
+    def _plot_postsynaptic_potentials(self, spike_activity, time_steps):
         plt.figure(figsize=(12, 6))
         layer_colors = {"input": "blue", "output": "red"}
 
         layer_handles = {}
-        neuron_index = 0
-        for layer_name in ["input", "output"]:
-            color = layer_colors[layer_name]
-            spikes = spike_activity[layer_name]
+        neuron_index = 0  # actual y-axis position
 
-            for neuron_idx, neuron_spikes in enumerate(spikes):
-                spike_times = [t for t, s in enumerate(neuron_spikes) if s == 1]
-                for spike_time in spike_times:
-                    plt.plot([spike_time, spike_time + 1], [neuron_index, neuron_index], color=color,
-                             linewidth=3)
-                neuron_index += 1
-            num_neurons = len(self.neurons[layer_name])
-            if layer_name not in layer_handles:
-                layer_handles[layer_name] = plt.Line2D([0], [0], color=color, linewidth=2,
-                                                       label=f"{layer_name.capitalize()} ({num_neurons} neurons)")
+        input_neuron_labels = []
+        output_neuron_labels = []
+
+        # plot input spikes
+        for neuron_idx, neuron_spikes in enumerate(spike_activity["input"]):
+            spike_times = [t for t, s in enumerate(neuron_spikes) if s == 1]
+            for spike_time in spike_times:
+                plt.plot([spike_time, spike_time + 1], [neuron_index, neuron_index], color=layer_colors["input"],
+                         linewidth=3)
+            input_neuron_labels.append((neuron_index, f"Input {neuron_idx + 1}"))
+            neuron_index += 1
+
+        # plot output spikes
+        for neuron_idx, neuron_spikes in enumerate(spike_activity["output"]):
+            spike_times = [t for t, s in enumerate(neuron_spikes) if s == 1]
+            for spike_time in spike_times:
+                plt.plot([spike_time, spike_time + 1], [neuron_index, neuron_index], color=layer_colors["output"],
+                         linewidth=3)
+            output_neuron_labels.append((neuron_index, f"Output {neuron_idx + 1}"))
+            neuron_index += 1
+
+        layer_handles["input"] = plt.Line2D([0], [0], color=layer_colors["input"], linewidth=2,
+                                            label=f"Input Layer ({len(input_neuron_labels)} neurons)")
+        layer_handles["output"] = plt.Line2D([0], [0], color=layer_colors["output"], linewidth=2,
+                                             label=f"Output Layer ({len(output_neuron_labels)} neurons)")
+
         plt.xlabel("Time Step")
-        plt.ylabel("Neuron Index (by layer)")
-        plt.title("Spikes of Neurons Over Time")
-        plt.yticks(range(neuron_index))
+        plt.ylabel("Neurons")
+        plt.title("Postsynaptic Potential of Neurons Over Time")
+
+        # custom y-labels
+        y_ticks, y_labels = zip(*(input_neuron_labels + output_neuron_labels))
+        plt.yticks(y_ticks, y_labels)
+
         plt.xticks(range(0, time_steps + 1, max(1, time_steps // 8)))
         plt.xlim(0, time_steps)
         plt.grid(axis="x", linestyle="--", alpha=0.7)
@@ -227,7 +244,7 @@ class SNN:
                 self._print_results_at_time(t, output_membrane_potentials, spiking_output_neuron, probabilities)
 
 
-        self._plot_spikes(spike_activity, time_steps)
+        self._plot_postsynaptic_potentials(spike_activity, time_steps)
         self._plot_output_membrane_potentials(output_membrane_potentials, time_steps)
         self._print_results()
 
