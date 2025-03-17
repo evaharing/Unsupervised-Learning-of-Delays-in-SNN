@@ -54,10 +54,10 @@ class SNN:
         output_neurons = self.neurons["output"]
 
         # fixed delays for synapses
-        # delays = [[10, 30, 17], [15, 15, 15]]
+        delays = [[10, 30, 17], [15, 15, 15]]
 
         # no delays for input neurons
-        delays = [[0, 0, 0], [0, 0, 0]]
+        # delays = [[0, 0, 0], [0, 0, 0]]
 
         # random delays for synapses
         # delays = np.random.randint(5, 20, (len(output_neurons), len(input_neurons)))
@@ -181,16 +181,16 @@ class SNN:
         print(f"Results at time Step: {t}\n" + "=" * 30)
 
         for i, potential in output_membrane_potentials.items():
-            print(f"Output Neuron {i}: Membrane Potential = {potential[t]:.4f}")
+            print(f"Output Neuron {i + 1}: Membrane Potential = {potential[t]:.4f}")
 
         if spiking_output_neuron is not None:
-            print(f"Neuron {spiking_output_neuron} selected to fire.")
+            print(f"Neuron {spiking_output_neuron + 1} selected to fire.")
         else:
             print("No neuron selected to fire at this time.")
 
         if probabilities is not None:
             for i, prob in enumerate(probabilities):
-                print(f"Output Neuron {i}: Spiking Probability = {prob:.4f}")
+                print(f"Output Neuron {i + 1}: Spiking Probability = {prob:.4f}")
 
         print("=" * 40 + "\n")
 
@@ -199,14 +199,15 @@ class SNN:
         print("Final Bias Values:")
         print("-" * 20)
         for layer_name, neurons in self.neurons.items():
-            print(f"{layer_name.capitalize()} Layer: {[neuron.bias for neuron in neurons]}")
+            biases = [neuron.bias for neuron in neurons]
+            print(f"{layer_name.capitalize()} Layer: {dict(enumerate(biases, start=1))}")
 
         print("\nFinal Synaptic Weights and Delays:")
         print("-" * 20)
         for layer_name, neurons in self.neurons.items():
-            for neuron_idx, neuron in enumerate(neurons):
-                weights = [synapse.weight for synapse in neuron.synapses_to_next_layer]
-                delays = [synapse.delay for synapse in neuron.synapses_to_next_layer]
+            for neuron_idx, neuron in enumerate(neurons, start=1):
+                weights = dict(enumerate([synapse.weight for synapse in neuron.synapses_to_next_layer], start=1))
+                delays = dict(enumerate([synapse.delay for synapse in neuron.synapses_to_next_layer], start=1))
 
                 if weights:
                     print(f"{layer_name.capitalize()} Neuron {neuron_idx}:")
