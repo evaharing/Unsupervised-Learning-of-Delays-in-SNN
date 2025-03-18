@@ -85,9 +85,10 @@ class SNN:
         output_neurons = self.neurons["output"]
         membrane_potentials = np.array([neuron.membrane_potential for neuron in output_neurons])
 
+        # TODO: based on answer of prof add or delete the following line
         # no neuron spikes
-        if np.all(membrane_potentials <= 0):
-            return None, np.zeros(len(output_neurons))
+        # if np.all(membrane_potentials <= 0):
+        #     return None, np.zeros(len(output_neurons))
 
         # multinomial distribution to select output neuron to spike
         exp_potentials = np.exp(membrane_potentials)
