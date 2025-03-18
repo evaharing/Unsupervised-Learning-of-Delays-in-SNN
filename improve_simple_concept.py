@@ -116,6 +116,16 @@ class SNN:
             else:
                 synapse.weight += 0
 
+    def learn_bias(self, neuron_index, eta=0.1):
+        spiking_output_neuron = self.neurons["output"][neuron_index]
+
+        spiking_output_neuron.bias += eta * (np.exp(-spiking_output_neuron.bias) - 1)
+
+    def learn_delays(self, t, neuron_index, eta_0=0.1, eta_d=0.1):
+        spiking_output_neuron = self.neurons["output"][neuron_index]
+        Tm = spiking_output_neuron.membrane_time
+
+
 
     def _plot_spikes(self, spike_activity, time_steps):
         plt.figure(figsize=(12, 6))
@@ -223,6 +233,8 @@ class SNN:
                 spike_activity["output"][i].append(neuron.spike_occurred_at_time(t))
 
             self.learn_weights(t, spiking_output_neuron_idx)
+            #self.learn_bias(spiking_output_neuron_idx)
+            #self.learn_delays(t, spiking_output_neuron_idx)
 
 
             if t == t_star:
