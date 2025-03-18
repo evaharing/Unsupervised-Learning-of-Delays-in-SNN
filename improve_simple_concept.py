@@ -16,16 +16,8 @@ class Neuron:
 
         self.membrane_potential = 0
         self.bias = 0
-        self.membrane_time = 10
-        self.spike_duration = 0
         self.spike_time = -1
-
-    # hold spike for 10 ms
-    def maintain_spike_duration(self):
-        if self.spike_duration > 0:
-            self.spike_duration -= 1
-            if self.spike_duration == 0:
-                self.membrane_potential = 0
+        self.membrane_time = 10
 
     # membrane potential calculation at time t
     def calc_membrane_potential(self, t):
@@ -38,10 +30,7 @@ class Neuron:
 
     # return if neuron spiked at time t
     def spike_occurred_at_time(self, t):
-        # no spike occurred
-        if self.spike_time == -1:
-            return 0
-        return 1 if (self.spike_time <= t < self.spike_time + self.membrane_time) else 0
+        return 1 if t == self.spike_time else 0
 
 
 class SNN:
@@ -81,21 +70,9 @@ class SNN:
         for i, input_neuron in enumerate(self.neurons["input"]):
             if t in spike_times.get(i, []):
                 input_neuron.spike_time = t
-                input_neuron.membrane_potential = 1
-                input_neuron.spike_duration = input_neuron.membrane_time
 
     def _select_output_neuron_to_spike(self, t):
         output_neurons = self.neurons["output"]
-
-        # one neuron already spikes
-        spiking_neurons = [i for i, neuron in enumerate(output_neurons) if neuron.spike_duration > 0]
-        if len(spiking_neurons) == 1:
-            membrane_potentials = np.array([neuron.membrane_potential for neuron in output_neurons])
-            exp_potentials = np.exp(membrane_potentials)
-            probabilities = exp_potentials / np.sum(exp_potentials)
-
-            return spiking_neurons[0], probabilities
-
         membrane_potentials = np.array([neuron.membrane_potential for neuron in output_neurons])
 
         # no neuron spikes
@@ -108,59 +85,40 @@ class SNN:
 
         # randomly select output neuron to spike based on probabilities
         selected = np.random.choice(len(output_neurons), p=probabilities)
-        for i, neuron in enumerate(output_neurons):
-            if i == selected:
-                neuron.spike_time = t
-                neuron.spike_duration = neuron.membrane_time
+        output_neurons[selected].spike_time = t
 
         return selected, probabilities
 
-    def _plot_postsynaptic_potentials(self, spike_activity, time_steps):
+    def _plot_spikes(self, spike_activity, time_steps):
         plt.figure(figsize=(12, 6))
-        layer_colors = {"input": "blue", "output": "red"}
+        colors = {"input": "blue", "output": "red"}
+        neuron_index = 0
+        labels = []
 
-        layer_handles = {}
-        neuron_index = 0  # actual y-axis position
+        for layer, spikes in spike_activity.items():
+            for i, neuron_spikes in enumerate(spikes):
+                spike_times = [t for t, s in enumerate(neuron_spikes) if s == 1]
+                for spike_time in spike_times:
+                    plt.vlines(spike_time, neuron_index - 0.2, neuron_index + 0.2,
+                               color=colors[layer], linewidth=2)
+                labels.append(f"{layer.capitalize()} {i + 1}")
+                neuron_index += 1
 
-        input_neuron_labels = []
-        output_neuron_labels = []
-
-        # plot input spikes
-        for neuron_idx, neuron_spikes in enumerate(spike_activity["input"]):
-            spike_times = [t for t, s in enumerate(neuron_spikes) if s == 1]
-            for spike_time in spike_times:
-                plt.plot([spike_time, spike_time + 1], [neuron_index, neuron_index], color=layer_colors["input"],
-                         linewidth=3)
-            input_neuron_labels.append((neuron_index, f"Input {neuron_idx + 1}"))
-            neuron_index += 1
-
-        # plot output spikes
-        for neuron_idx, neuron_spikes in enumerate(spike_activity["output"]):
-            spike_times = [t for t, s in enumerate(neuron_spikes) if s == 1]
-            for spike_time in spike_times:
-                plt.plot([spike_time, spike_time + 1], [neuron_index, neuron_index], color=layer_colors["output"],
-                         linewidth=3)
-            output_neuron_labels.append((neuron_index, f"Output {neuron_idx + 1}"))
-            neuron_index += 1
-
-        layer_handles["input"] = plt.Line2D([0], [0], color=layer_colors["input"], linewidth=2,
-                                            label=f"Input Layer ({len(input_neuron_labels)} neurons)")
-        layer_handles["output"] = plt.Line2D([0], [0], color=layer_colors["output"], linewidth=2,
-                                             label=f"Output Layer ({len(output_neuron_labels)} neurons)")
-
+        plt.xlim(0, time_steps)
         plt.xlabel("Time Step")
         plt.ylabel("Neurons")
-        plt.title("Postsynaptic Potential of Neurons Over Time")
-
-        # custom y-labels
-        y_ticks, y_labels = zip(*(input_neuron_labels + output_neuron_labels))
-        plt.yticks(y_ticks, y_labels)
-
-        plt.xticks(range(0, time_steps + 1, max(1, time_steps // 8)))
-        plt.xlim(0, time_steps)
+        plt.title("Spike Activity Over Time")
+        plt.yticks(range(len(labels)), labels)
         plt.grid(axis="x", linestyle="--", alpha=0.7)
         plt.grid(axis="y", linestyle="--", alpha=0.7)
-        plt.legend(handles=layer_handles.values(), title="Layers", loc="upper right")
+
+        # TODO add legend
+        ## Create legend by plotting invisible points with labels
+        #plt.plot([], [], color=colors["input"], linewidth=3, label="Input Spikes")
+        #plt.plot([], [], color=colors["output"], linewidth=3, label="Output Spikes")
+        ## Add legend
+        #plt.legend(title="Legend", loc="upper right")
+
         plt.show()
 
     def _plot_output_membrane_potentials(self, output_membrane_potentials, time_steps):
@@ -168,7 +126,7 @@ class SNN:
         plt.figure(figsize=(12, 8))
 
         for i, potentials in output_membrane_potentials.items():
-            plt.plot(range(time_steps), potentials, label=f"Output Neuron {i + 1}", drawstyle="steps-post")
+            plt.plot(range(time_steps), potentials, label=f"Output Neuron {i + 1}")
 
         plt.title("Membrane Potentials of Output Neurons Over Time")
         plt.xlabel("Time Step")
@@ -229,12 +187,10 @@ class SNN:
 
             for i, neuron in enumerate(self.neurons["input"]):
                 spike_activity["input"][i].append(neuron.spike_occurred_at_time(t))
-                neuron.maintain_spike_duration()
 
             for i, neuron in enumerate(self.neurons["output"]):
                 neuron.calc_membrane_potential(t)
                 output_membrane_potentials[i].append(neuron.membrane_potential)
-                neuron.maintain_spike_duration()
 
             spiking_output_neuron, probabilities = self._select_output_neuron_to_spike(t)
 
@@ -245,9 +201,12 @@ class SNN:
                 self._print_results_at_time(t, output_membrane_potentials, spiking_output_neuron, probabilities)
 
 
-        self._plot_postsynaptic_potentials(spike_activity, time_steps)
+        self._plot_spikes(spike_activity, time_steps)
         self._plot_output_membrane_potentials(output_membrane_potentials, time_steps)
         self._print_results()
+
+        print(spike_activity["output"][0])
+        print(spike_activity["output"][1])
 
 
 if __name__ == "__main__":
