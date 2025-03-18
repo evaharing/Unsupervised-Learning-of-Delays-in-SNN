@@ -28,13 +28,16 @@ class Neuron:
             if diff >= 0:
                 self.membrane_potential += synapse.weight * synapse.input_neuron.spike_occurred_in_time_window(diff)
 
+    # return if neuron spiked in time window [t, t + membrane_time)
     def spike_occurred_in_time_window(self, t):
+        # spike did not occur yet
         if self.spike_time == -1:
             return 0
         return 1 if self.spike_time <= t < self.spike_time + self.membrane_time else 0
 
     # return if neuron spiked at time t
     def spike_occurred_at_time(self, t):
+        # spike did not occur yet
         if self.spike_time == -1:
             return 0
         return 1 if t == self.spike_time else 0
