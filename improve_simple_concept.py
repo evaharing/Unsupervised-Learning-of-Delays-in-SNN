@@ -99,8 +99,8 @@ class SNN:
             for i, neuron_spikes in enumerate(spikes):
                 spike_times = [t for t, s in enumerate(neuron_spikes) if s == 1]
                 for spike_time in spike_times:
-                    plt.vlines(spike_time, neuron_index - 0.2, neuron_index + 0.2,
-                               color=colors[layer], linewidth=2)
+                    plt.vlines(spike_time, neuron_index - 0.1, neuron_index + 0.1,
+                               color=colors[layer], linewidth=3)
                 labels.append(f"{layer.capitalize()} {i + 1}")
                 neuron_index += 1
 
@@ -112,12 +112,9 @@ class SNN:
         plt.grid(axis="x", linestyle="--", alpha=0.7)
         plt.grid(axis="y", linestyle="--", alpha=0.7)
 
-        # TODO add legend
-        ## Create legend by plotting invisible points with labels
-        #plt.plot([], [], color=colors["input"], linewidth=3, label="Input Spikes")
-        #plt.plot([], [], color=colors["output"], linewidth=3, label="Output Spikes")
-        ## Add legend
-        #plt.legend(title="Legend", loc="upper right")
+        plt.plot([], [], color=colors["input"], linewidth=2, label="Input Spikes")
+        plt.plot([], [], color=colors["output"], linewidth=2, label="Output Spikes")
+        plt.legend(title="Legend", loc="upper right")
 
         plt.show()
 
