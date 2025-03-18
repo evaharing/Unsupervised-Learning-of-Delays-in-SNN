@@ -26,10 +26,17 @@ class Neuron:
         for synapse in self.synapses_to_prev_layer:
             diff = t - synapse.delay
             if diff >= 0:
-                self.membrane_potential += synapse.weight * synapse.input_neuron.spike_occurred_at_time(diff)
+                self.membrane_potential += synapse.weight * synapse.input_neuron.spike_occurred_in_time_window(diff)
+
+    def spike_occurred_in_time_window(self, t):
+        if self.spike_time == -1:
+            return 0
+        return 1 if self.spike_time <= t < self.spike_time + self.membrane_time else 0
 
     # return if neuron spiked at time t
     def spike_occurred_at_time(self, t):
+        if self.spike_time == -1:
+            return 0
         return 1 if t == self.spike_time else 0
 
 
@@ -123,7 +130,7 @@ class SNN:
         plt.figure(figsize=(12, 8))
 
         for i, potentials in output_membrane_potentials.items():
-            plt.plot(range(time_steps), potentials, label=f"Output Neuron {i + 1}")
+            plt.plot(range(time_steps), potentials, label=f"Output Neuron {i + 1}", drawstyle="steps-post")
 
         plt.title("Membrane Potentials of Output Neurons Over Time")
         plt.xlabel("Time Step")
