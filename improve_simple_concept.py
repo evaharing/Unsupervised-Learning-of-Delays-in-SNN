@@ -192,15 +192,15 @@ class SNN:
         print("Final Bias Values:")
         print("-" * 20)
         for layer_name, neurons in self.neurons.items():
-            biases = [neuron.bias for neuron in neurons]
+            biases = [round(neuron.bias, 4) for neuron in neurons]
             print(f"{layer_name.capitalize()} Layer: {dict(enumerate(biases, start=1))}")
 
         print("\nFinal Synaptic Weights and Delays:")
         print("-" * 20)
         for layer_name, neurons in self.neurons.items():
             for neuron_idx, neuron in enumerate(neurons, start=1):
-                weights = dict(enumerate([synapse.weight for synapse in neuron.synapses_to_next_layer], start=1))
-                delays = dict(enumerate([synapse.delay for synapse in neuron.synapses_to_next_layer], start=1))
+                weights = dict(enumerate([round(synapse.weight, 4) for synapse in neuron.synapses_to_next_layer], start=1))
+                delays = dict(enumerate([round(synapse.delay, 4) for synapse in neuron.synapses_to_next_layer], start=1))
 
                 if weights:
                     print(f"{layer_name.capitalize()} Neuron {neuron_idx}:")
