@@ -100,6 +100,23 @@ class SNN:
 
         return selected, probabilities
 
+    def learn_weights(self, t, neuron_index, eta=0.1):
+        spiking_output_neuron = self.neurons["output"][neuron_index]
+
+        for synapse in spiking_output_neuron.synapses_to_prev_layer:
+            input_neuron = synapse.input_neuron
+
+            input_spike = input_neuron.spike_occurred_in_time_window(t)
+            output_spike = spiking_output_neuron.spike_occurred_at_time(t)
+
+            if output_spike == 1 and input_spike == 1:
+                synapse.weight += eta * (np.exp(-synapse.weight) - 1)
+            elif output_spike == 1 and input_spike == 0:
+                synapse.weight -= eta
+            else:
+                synapse.weight += 0
+
+
     def _plot_spikes(self, spike_activity, time_steps):
         plt.figure(figsize=(12, 6))
         colors = {"input": "blue", "output": "red"}
@@ -200,13 +217,16 @@ class SNN:
                 neuron.calc_membrane_potential(t)
                 output_membrane_potentials[i].append(neuron.membrane_potential)
 
-            spiking_output_neuron, probabilities = self._select_output_neuron_to_spike(t)
+            spiking_output_neuron_idx, probabilities = self._select_output_neuron_to_spike(t)
 
             for i, neuron in enumerate(self.neurons["output"]):
                 spike_activity["output"][i].append(neuron.spike_occurred_at_time(t))
 
+            self.learn_weights(t, spiking_output_neuron_idx)
+
+
             if t == t_star:
-                self._print_results_at_time(t, output_membrane_potentials, spiking_output_neuron, probabilities)
+                self._print_results_at_time(t, output_membrane_potentials, spiking_output_neuron_idx, probabilities)
 
 
         self._plot_spikes(spike_activity, time_steps)
