@@ -48,6 +48,17 @@ class SNN:
         self.neurons = {name: [Neuron() for _ in range(size)] for name, size in snn_layers.items()}
         self._generate_synapses()
 
+        # for each neuron, store the spike activity
+        self.spike_activity = {
+            "input": [[] for _ in self.neurons["input"]],
+            "output": [[] for _ in self.neurons["output"]]
+        }
+
+        # for each input neuron, store the psp times
+        self.post_synaptic_potentials = {
+            i: [] for i in range(len(self.neurons["input"]))
+        }
+
     def _generate_synapses(self):
         input_neurons = self.neurons["input"]
         output_neurons = self.neurons["output"]
@@ -127,13 +138,13 @@ class SNN:
 
 
 
-    def _plot_spikes(self, spike_activity, time_steps):
+    def _plot_spikes(self, time_steps):
         plt.figure(figsize=(12, 6))
         colors = {"input": "blue", "output": "red"}
         neuron_index = 0
         labels = []
 
-        for layer, spikes in spike_activity.items():
+        for layer, spikes in self.spike_activity.items():
             for i, neuron_spikes in enumerate(spikes):
                 spike_times = [t for t, s in enumerate(neuron_spikes) if s == 1]
                 for spike_time in spike_times:
@@ -210,18 +221,13 @@ class SNN:
         print("=" * 30)
 
     def run(self, time_steps):
-        spike_activity = {
-            "input": [[] for _ in self.neurons["input"]],
-            "output": [[] for _ in self.neurons["output"]]
-        }
-
         output_membrane_potentials = {i: [] for i in range(len(self.neurons["output"]))}
 
         for t in range(time_steps):
             self._spike_fixed(t)
 
             for i, neuron in enumerate(self.neurons["input"]):
-                spike_activity["input"][i].append(neuron.spike_occurred_at_time(t))
+                self.spike_activity["input"][i].append(neuron.spike_occurred_at_time(t))
 
             for i, neuron in enumerate(self.neurons["output"]):
                 neuron.calc_membrane_potential(t)
@@ -230,9 +236,9 @@ class SNN:
             spiking_output_neuron_idx, probabilities = self._select_output_neuron_to_spike(t)
 
             for i, neuron in enumerate(self.neurons["output"]):
-                spike_activity["output"][i].append(neuron.spike_occurred_at_time(t))
+                self.spike_activity["output"][i].append(neuron.spike_occurred_at_time(t))
 
-            self.learn_weights(t, spiking_output_neuron_idx)
+            #self.learn_weights(t, spiking_output_neuron_idx)
             #self.learn_bias(spiking_output_neuron_idx)
             #self.learn_delays(t, spiking_output_neuron_idx)
 
@@ -241,12 +247,12 @@ class SNN:
                 self._print_results_at_time(t, output_membrane_potentials, spiking_output_neuron_idx, probabilities)
 
 
-        self._plot_spikes(spike_activity, time_steps)
+        self._plot_spikes(time_steps)
         self._plot_output_membrane_potentials(output_membrane_potentials, time_steps)
         self._print_results()
 
-        print(spike_activity["output"][0])
-        print(spike_activity["output"][1])
+        print(self.spike_activity["output"][0])
+        print(self.spike_activity["output"][1])
 
 
 if __name__ == "__main__":
