@@ -37,7 +37,7 @@ class Neuron:
 
 
 class SNN:
-    def __init__(self, snn_layers):
+    def __init__(self, snn_layers, simulation_time):
         self.neurons = self._generate_neurons(snn_layers)
         self._generate_synapses()
 
@@ -46,10 +46,15 @@ class SNN:
             "output": [[] for _ in self.neurons["output"]]
         }
 
-        # for each input neuron, store the psp times
         self.post_synaptic_potentials = {
             i: [] for i in range(len(self.neurons["input"]))
         }
+
+        self.spike_probabilities = {
+            t: [] for t in range(simulation_time)
+        }
+
+        self.spiking_output_neuron = None
 
     def _generate_neurons(self, snn_layers):
         neurons = {}
@@ -91,19 +96,29 @@ class SNN:
                 self.spike_times["input"][i].append(t)
                 self.post_synaptic_potentials[i] += list(range(t, t + input_neuron.membrane_time))
 
+    def _calc_spike_probabilities(self, t):
+        for i, output_neuron in enumerate(self.neurons["output"]):
+            exp_membrane_potential = np.exp(output_neuron.membrane_potential)
+            sum_membrane_potentials = sum([np.exp(neuron.membrane_potential) for neuron in self.neurons["output"]])
+
+            # probability of output neuron i to spike at time t
+            p = exp_membrane_potential / sum_membrane_potentials
+            self.spike_probabilities[t].append(p)
+
     def _select_output_neuron_to_spike(self, t):
-        output_neurons = self.neurons["output"]
-        membrane_potentials = np.array([neuron.membrane_potential for neuron in output_neurons])
+        if self.spiking_output_neuron is not None:
+            return
 
-        # multinomial distribution to select output neuron to spike
-        exp_potentials = np.exp(membrane_potentials)
-        probabilities = exp_potentials / np.sum(exp_potentials)
+        probabilities = self.spike_probabilities[t]
 
-        # randomly select output neuron to spike based on probabilities
-        selected = np.random.choice(len(output_neurons), p=probabilities)
-        self.spike_times["output"][selected].append(t)
+        if len(probabilities) == 0:
+            return
 
-        return selected, probabilities
+        selected_neuron = np.random.choice(len(probabilities), p=probabilities)
+
+        self.spike_times["output"][selected_neuron].append(t)
+        self.spiking_output_neuron = selected_neuron
+
 
     def learn_weights(self, t, neuron_index, eta=0.1):
         spiking_output_neuron = self.neurons["output"][neuron_index]
@@ -126,7 +141,7 @@ class SNN:
 
     def learn_delays(self, t, neuron_index, eta_0=0.1, eta_d=0.1):
         spiking_output_neuron = self.neurons["output"][neuron_index]
-        Tm = spiking_output_neuron.membrane_time
+        T_m = spiking_output_neuron.membrane_time
 
     def _plot_spikes(self, time_steps):
         plt.figure(figsize=(12, 6))
@@ -136,11 +151,17 @@ class SNN:
 
         for layer in ["input", "output"]:
             for i, spike_times in enumerate(self.spike_times[layer]):
-                for spike_time in spike_times:
-                    plt.vlines(spike_time, neuron_index - 0.1, neuron_index + 0.1,
-                               color=colors[layer], linewidth=3)
+                if len(spike_times) > 0:
+                    for spike_time in spike_times:
+                        plt.vlines(spike_time, neuron_index - 0.1, neuron_index + 0.1,
+                                   color=colors[layer], linewidth=3)
+                else:
+                    # empty line for neurons with no spikes
+                    plt.vlines(-1, neuron_index - 0.1, neuron_index + 0.1, color="none", linewidth=3)
+                    
                 labels.append(f"{layer.capitalize()} {i + 1}")
                 neuron_index += 1
+
 
         plt.xlim(0, time_steps)
         plt.xlabel("Time Step")
@@ -179,9 +200,13 @@ class SNN:
 
         # output spikes
         for i, spike_times in enumerate(self.spike_times["output"]):
-            for spike_time in spike_times:
-                plt.vlines(spike_time, neuron_index - 0.1, neuron_index + 0.1,
-                           color=colors["output"], linewidth=3)
+            if len(spike_times) > 0:
+                for spike_time in spike_times:
+                    plt.vlines(spike_time, neuron_index - 0.1, neuron_index + 0.1,
+                               color=colors["output"], linewidth=3)
+            else:
+                # empty line for output neurons with no spikes
+                plt.vlines(-1, neuron_index - 0.1, neuron_index + 0.1, color="none", linewidth=3)
 
             labels.append(f"Output {i + 1}")
             neuron_index += 1
@@ -216,17 +241,18 @@ class SNN:
         plt.grid(True)
         plt.show()
 
-    def _print_results_at_time(self, t, output_membrane_potentials, spiking_output_neuron, probabilities):
+    def _print_results_at_time(self, t, output_membrane_potentials):
         print(f"Results at time Step: {t}\n" + "=" * 30)
 
         for i, potential in output_membrane_potentials.items():
             print(f"Output Neuron {i + 1}: Membrane Potential = {potential[t]:.4f}")
 
-        if spiking_output_neuron is not None:
-            print(f"Neuron {spiking_output_neuron + 1} selected to fire.")
+        if self.spiking_output_neuron is not None:
+            print(f"Neuron {self.spiking_output_neuron + 1} selected to fire.")
         else:
             print("No neuron selected to fire at this time.")
 
+        probabilities = self.spike_probabilities[t]
         if probabilities is not None:
             for i, prob in enumerate(probabilities):
                 print(f"Output Neuron {i + 1}: Spiking Probability = {prob:.4f}")
@@ -269,7 +295,7 @@ class SNN:
             print(f"\tneuron {i + 1}: {self.spike_times['output'][i]}")
 
 
-    def run(self, time_steps):
+    def run(self, time_steps, t_star):
         output_membrane_potentials = {i: [] for i in range(len(self.neurons["output"]))}
 
         for t in range(time_steps):
@@ -280,18 +306,19 @@ class SNN:
                 neuron.calc_membrane_potential(t, self.post_synaptic_potentials)
                 output_membrane_potentials[i].append(neuron.membrane_potential)
 
-            spiking_output_neuron_idx, probabilities = self._select_output_neuron_to_spike(t)
+            self._calc_spike_probabilities(t)
 
             #self.learn_weights(t, spiking_output_neuron_idx)
             #self.learn_bias(spiking_output_neuron_idx)
             #self.learn_delays(t, spiking_output_neuron_idx)
 
+            self._select_output_neuron_to_spike(t_star)
 
             if t == t_star:
-                self._print_results_at_time(t, output_membrane_potentials, spiking_output_neuron_idx, probabilities)
+                self._print_results_at_time(t, output_membrane_potentials)
 
 
-        #self._plot_spikes(time_steps)
+        self._plot_spikes(time_steps)
         self._plot_spikes_and_psp(time_steps)
         self._plot_output_membrane_potentials(output_membrane_potentials, time_steps)
         self._print_results()
@@ -300,8 +327,8 @@ class SNN:
 
 if __name__ == "__main__":
     layers = {"input": 3, "output": 2}
-    snn = SNN(layers)
+    simulation_time = 80
+    snn = SNN(layers, simulation_time)
 
     t_star = 60
-    T = 80
-    snn.run(T)
+    snn.run(simulation_time, t_star)
