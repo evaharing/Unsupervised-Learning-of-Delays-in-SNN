@@ -50,6 +50,10 @@ class SNN:
             i: [] for i in range(len(self.neurons["input"]))
         }
 
+        self.output_membrane_potentials = {
+            i: [] for i in range(len(self.neurons["output"]))
+        }
+
         self.spike_probabilities = {
             t: [] for t in range(simulation_time)
         }
@@ -120,8 +124,7 @@ class SNN:
         self.spiking_output_neuron = self.neurons["output"][selected_neuron]
 
 
-
-    def learn_weights(self, t_star, eta=0.1):
+    def learn_weights(self, t_star, eta=0.05):
         output_spike = 1 if self.spike_times["output"][self.spiking_output_neuron.index][0] == t_star else 0
 
         for synapse in self.spiking_output_neuron.synapses_to_prev_layer:
@@ -222,11 +225,11 @@ class SNN:
 
         plt.show()
 
-    def _plot_output_membrane_potentials(self, output_membrane_potentials, time_steps):
+    def _plot_output_membrane_potentials(self, time_steps):
         # Plot the membrane potentials for each output neuron
         plt.figure(figsize=(12, 8))
 
-        for i, potentials in output_membrane_potentials.items():
+        for i, potentials in self.output_membrane_potentials.items():
             plt.plot(range(time_steps), potentials, label=f"Output Neuron {i + 1}", drawstyle="steps-post")
 
         plt.title("Membrane Potentials of Output Neurons Over Time")
@@ -236,10 +239,10 @@ class SNN:
         plt.grid(True)
         plt.show()
 
-    def _print_results_at_time(self, t, output_membrane_potentials):
+    def _print_results_at_time(self, t):
         print(f"Results at time Step: {t}\n" + "=" * 30)
 
-        for i, potential in output_membrane_potentials.items():
+        for i, potential in self.output_membrane_potentials.items():
             print(f"Output Neuron {i + 1}: Membrane Potential = {potential[t]:.4f}")
 
         if self.spiking_output_neuron is not None:
@@ -291,21 +294,19 @@ class SNN:
 
 
     def run(self, time_steps, t_star):
-        output_membrane_potentials = {i: [] for i in range(len(self.neurons["output"]))}
-
         for t in range(time_steps):
 
             self._spike_fixed(t)
 
             for i, neuron in enumerate(self.neurons["output"]):
                 neuron.calc_membrane_potential(t, self.post_synaptic_potentials)
-                output_membrane_potentials[i].append(neuron.membrane_potential)
+                self.output_membrane_potentials[i].append(neuron.membrane_potential)
 
             self._calc_spike_probabilities(t)
             self._select_output_neuron_to_spike(t_star)
 
             if t == t_star:
-                self._print_results_at_time(t, output_membrane_potentials)
+                self._print_results_at_time(t)
 
             if self.spiking_output_neuron is not None:
                 self.learn_weights(t_star)
@@ -315,7 +316,7 @@ class SNN:
 
         self._plot_spikes(time_steps)
         self._plot_spikes_and_psp(time_steps)
-        self._plot_output_membrane_potentials(output_membrane_potentials, time_steps)
+        self._plot_output_membrane_potentials(time_steps)
         self._print_results()
         self._print_spikes_and_psp()
 
