@@ -36,20 +36,6 @@ class Neuron:
         else:
             return 0
 
-            # return if neuron spiked in time window [t, t + membrane_time)
-    def spike_occurred_in_time_window(self, t):
-        # spike did not occur yet
-        if self.spike_time == -1:
-            return 0
-        return 1 if self.spike_time <= t < self.spike_time + self.membrane_time else 0
-
-    # return if neuron spiked at time t
-    def spike_occurred_at_time(self, t):
-        # spike did not occur yet
-        if self.spike_time == -1:
-            return 0
-        return 1 if t == self.spike_time else 0
-
 
 class SNN:
     def __init__(self, snn_layers):
@@ -105,7 +91,6 @@ class SNN:
             if t in spike_times.get(i, []):
                 input_neuron.spike_time = t
                 self.spike_times["input"][i].append(t)
-                # append t - t + membrane_time to post synaptic potentials
                 self.post_synaptic_potentials[i] += list(range(t, t + input_neuron.membrane_time))
 
     def _select_output_neuron_to_spike(self, t):
@@ -133,10 +118,8 @@ class SNN:
         spiking_output_neuron = self.neurons["output"][neuron_index]
 
         for synapse in spiking_output_neuron.synapses_to_prev_layer:
-            input_neuron = synapse.input_neuron
-
-            input_spike = input_neuron.spike_occurred_in_time_window(t)
-            output_spike = spiking_output_neuron.spike_occurred_at_time(t)
+            input_spike = 0
+            output_spike = 0
 
             if output_spike == 1 and input_spike == 1:
                 synapse.weight += eta * (np.exp(-synapse.weight) - 1)
@@ -317,7 +300,7 @@ class SNN:
                 self._print_results_at_time(t, output_membrane_potentials, spiking_output_neuron_idx, probabilities)
 
 
-        self._plot_spikes(time_steps)
+        #self._plot_spikes(time_steps)
         self._plot_spikes_and_psp(time_steps)
         self._plot_output_membrane_potentials(output_membrane_potentials, time_steps)
         self._print_results()
