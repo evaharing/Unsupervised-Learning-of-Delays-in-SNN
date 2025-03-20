@@ -17,7 +17,6 @@ class Neuron:
 
         self.membrane_potential = 0
         self.bias = 0
-        self.spike_time = -1
         self.membrane_time = 10
 
     # membrane potential calculation at time t
@@ -89,7 +88,6 @@ class SNN:
 
         for i, input_neuron in enumerate(self.neurons["input"]):
             if t in spike_times.get(i, []):
-                input_neuron.spike_time = t
                 self.spike_times["input"][i].append(t)
                 self.post_synaptic_potentials[i] += list(range(t, t + input_neuron.membrane_time))
 
@@ -103,7 +101,6 @@ class SNN:
 
         # randomly select output neuron to spike based on probabilities
         selected = np.random.choice(len(output_neurons), p=probabilities)
-        output_neurons[selected].spike_time = t
         self.spike_times["output"][selected].append(t)
 
         return selected, probabilities
