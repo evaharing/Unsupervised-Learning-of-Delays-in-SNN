@@ -54,6 +54,11 @@ class SNN:
             "output": [[] for _ in self.neurons["output"]]
         }
 
+        self.spike_times = {
+            "input": [[] for _ in self.neurons["input"]],
+            "output": [[] for _ in self.neurons["output"]]
+        }
+
         # for each input neuron, store the psp times
         self.post_synaptic_potentials = {
             i: [] for i in range(len(self.neurons["input"]))
@@ -91,6 +96,9 @@ class SNN:
         for i, input_neuron in enumerate(self.neurons["input"]):
             if t in spike_times.get(i, []):
                 input_neuron.spike_time = t
+                self.spike_times["input"][i].append(t)
+                # append t - t + membrane_time to post synaptic potentials
+                self.post_synaptic_potentials[i] += list(range(t, t + input_neuron.membrane_time))
 
     def _select_output_neuron_to_spike(self, t):
         output_neurons = self.neurons["output"]
@@ -108,6 +116,8 @@ class SNN:
         # randomly select output neuron to spike based on probabilities
         selected = np.random.choice(len(output_neurons), p=probabilities)
         output_neurons[selected].spike_time = t
+
+        self.spike_times["output"][selected].append(t)
 
         return selected, probabilities
 
@@ -135,8 +145,6 @@ class SNN:
     def learn_delays(self, t, neuron_index, eta_0=0.1, eta_d=0.1):
         spiking_output_neuron = self.neurons["output"][neuron_index]
         Tm = spiking_output_neuron.membrane_time
-
-
 
     def _plot_spikes(self, time_steps):
         plt.figure(figsize=(12, 6))
@@ -224,8 +232,8 @@ class SNN:
         output_membrane_potentials = {i: [] for i in range(len(self.neurons["output"]))}
 
         for t in range(time_steps):
-            self._spike_fixed(t)
 
+            self._spike_fixed(t)
             for i, neuron in enumerate(self.neurons["input"]):
                 self.spike_activity["input"][i].append(neuron.spike_occurred_at_time(t))
 
@@ -251,6 +259,19 @@ class SNN:
         self._plot_output_membrane_potentials(output_membrane_potentials, time_steps)
         self._print_results()
 
+        print("input spike times")
+        for i in range(len(self.spike_times["input"])):
+            print(f"\tneuron {i + 1}: {self.spike_times['input'][i]}")
+
+        print("post synaptic potentials of input neurons")
+        for i in range(len(self.post_synaptic_potentials)):
+            print(f"\tneuron {i + 1}: {self.post_synaptic_potentials[i]}")
+
+        print("output spike times")
+        for i in range(len(self.spike_times["output"])):
+            print(f"\tneuron {i + 1}: {self.spike_times['output'][i]}")
+
+        print("output spike activity")
         print(self.spike_activity["output"][0])
         print(self.spike_activity["output"][1])
 
