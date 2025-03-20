@@ -152,9 +152,8 @@ class SNN:
         neuron_index = 0
         labels = []
 
-        for layer, spikes in self.spike_activity.items():
-            for i, neuron_spikes in enumerate(spikes):
-                spike_times = [t for t, s in enumerate(neuron_spikes) if s == 1]
+        for layer in ["input", "output"]:
+            for i, spike_times in enumerate(self.spike_times[layer]):
                 for spike_time in spike_times:
                     plt.vlines(spike_time, neuron_index - 0.1, neuron_index + 0.1,
                                color=colors[layer], linewidth=3)
@@ -171,6 +170,52 @@ class SNN:
 
         plt.plot([], [], color=colors["input"], linewidth=2, label="Input Spikes")
         plt.plot([], [], color=colors["output"], linewidth=2, label="Output Spikes")
+        plt.legend(title="Legend", loc="upper right")
+
+        plt.show()
+
+    def _plot_spikes_and_psp(self, time_steps):
+        plt.figure(figsize=(12, 6))
+        colors = {"input": "blue", "output": "red", "psp": "green"}
+        neuron_index = 0
+        labels = []
+
+        # input spikes and psp
+        for i, spike_times in enumerate(self.spike_times["input"]):
+            # spikes
+            for spike_time in spike_times:
+                plt.vlines(spike_time, neuron_index - 0.1, neuron_index + 0.1,
+                           color=colors["input"], linewidth=3)
+
+            # psp
+            for psp_time in self.post_synaptic_potentials.get(i, []):
+                plt.hlines(neuron_index, psp_time, psp_time + 1, color=colors["psp"],
+                           linestyle="dashed", linewidth=2)
+
+            labels.append(f"Input {i + 1}")
+            neuron_index += 1
+
+        # output spikes
+        for i, spike_times in enumerate(self.spike_times["output"]):
+            for spike_time in spike_times:
+                plt.vlines(spike_time, neuron_index - 0.1, neuron_index + 0.1,
+                           color=colors["output"], linewidth=3)
+
+            labels.append(f"Output {i + 1}")
+            neuron_index += 1
+
+        plt.xlim(0, time_steps)
+        plt.xlabel("Time Step")
+        plt.ylabel("Neurons")
+        plt.title("Spikes and PSP Over Time")
+        plt.yticks(range(len(labels)), labels)
+        plt.grid(axis="x", linestyle="--", alpha=0.7)
+        plt.grid(axis="y", linestyle="--", alpha=0.7)
+
+        # Add legend and show the plot
+        plt.plot([], [], color=colors["input"], linewidth=2, label="Input Spikes")
+        plt.plot([], [], color=colors["output"], linewidth=2, label="Output Spikes")
+        plt.plot([], [], color=colors["psp"], linestyle="dashed", linewidth=2, label="PSP")
         plt.legend(title="Legend", loc="upper right")
 
         plt.show()
@@ -273,6 +318,7 @@ class SNN:
 
 
         self._plot_spikes(time_steps)
+        self._plot_spikes_and_psp(time_steps)
         self._plot_output_membrane_potentials(output_membrane_potentials, time_steps)
         self._print_results()
         self._print_spikes_and_psp()
