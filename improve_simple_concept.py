@@ -228,6 +228,23 @@ class SNN:
 
         print("=" * 30)
 
+    def _print_spikes_and_psp(self):
+        print("input spike times")
+        for i in range(len(self.spike_times["input"])):
+            print(f"\tneuron {i + 1}: {self.spike_times['input'][i]}")
+
+        print("post synaptic potentials of input neurons")
+        for i in range(len(self.post_synaptic_potentials)):
+            print(f"\tneuron {i + 1}: {self.post_synaptic_potentials[i]}")
+
+        print("output spike times")
+        for i in range(len(self.spike_times["output"])):
+            print(f"\tneuron {i + 1}: {self.spike_times['output'][i]}")
+
+        print("output spike activity")
+        print(self.spike_activity["output"][0])
+        print(self.spike_activity["output"][1])
+
     def run(self, time_steps):
         output_membrane_potentials = {i: [] for i in range(len(self.neurons["output"]))}
 
@@ -258,22 +275,7 @@ class SNN:
         self._plot_spikes(time_steps)
         self._plot_output_membrane_potentials(output_membrane_potentials, time_steps)
         self._print_results()
-
-        print("input spike times")
-        for i in range(len(self.spike_times["input"])):
-            print(f"\tneuron {i + 1}: {self.spike_times['input'][i]}")
-
-        print("post synaptic potentials of input neurons")
-        for i in range(len(self.post_synaptic_potentials)):
-            print(f"\tneuron {i + 1}: {self.post_synaptic_potentials[i]}")
-
-        print("output spike times")
-        for i in range(len(self.spike_times["output"])):
-            print(f"\tneuron {i + 1}: {self.spike_times['output'][i]}")
-
-        print("output spike activity")
-        print(self.spike_activity["output"][0])
-        print(self.spike_activity["output"][1])
+        self._print_spikes_and_psp()
 
 
 if __name__ == "__main__":
