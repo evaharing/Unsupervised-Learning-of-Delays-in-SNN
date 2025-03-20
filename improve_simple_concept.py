@@ -26,11 +26,11 @@ class Neuron:
         for synapse in self.synapses_to_prev_layer:
             t_new = t - synapse.delay
             if t_new >= 0:
-                in_psp = self.is_in_PSP(t_new, synapse.input_neuron.index, psp)
+                in_psp = self.is_in_PSP(t_new, synapse.input_neuron, psp)
                 self.membrane_potential += synapse.weight * in_psp
 
-    def is_in_PSP(self, t, input_neuron_index, psp):
-        if t in psp.get(input_neuron_index, []):
+    def is_in_PSP(self, t, input_neuron, psp):
+        if t in psp.get(input_neuron.index, []):
             return 1
         else:
             return 0
@@ -117,31 +117,26 @@ class SNN:
         selected_neuron = np.random.choice(len(probabilities), p=probabilities)
 
         self.spike_times["output"][selected_neuron].append(t)
-        self.spiking_output_neuron = selected_neuron
+        self.spiking_output_neuron = self.neurons["output"][selected_neuron]
 
 
-    def learn_weights(self, t, neuron_index, eta=0.1):
-        spiking_output_neuron = self.neurons["output"][neuron_index]
 
-        for synapse in spiking_output_neuron.synapses_to_prev_layer:
-            input_spike = 0
-            output_spike = 0
+    def learn_weights(self, t_star, eta=0.1):
+        output_spike = 1 if self.spike_times["output"][self.spiking_output_neuron.index][0] == t_star else 0
+
+        for synapse in self.spiking_output_neuron.synapses_to_prev_layer:
+            input_spike = synapse.input_neuron.is_in_PSP(t_star, synapse.input_neuron, self.post_synaptic_potentials)
 
             if output_spike == 1 and input_spike == 1:
                 synapse.weight += eta * (np.exp(-synapse.weight) - 1)
             elif output_spike == 1 and input_spike == 0:
                 synapse.weight -= eta
-            else:
-                synapse.weight += 0
 
     def learn_bias(self, neuron_index, eta=0.1):
-        spiking_output_neuron = self.neurons["output"][neuron_index]
-
-        spiking_output_neuron.bias += eta * (np.exp(-spiking_output_neuron.bias) - 1)
+        pass
 
     def learn_delays(self, t, neuron_index, eta_0=0.1, eta_d=0.1):
-        spiking_output_neuron = self.neurons["output"][neuron_index]
-        T_m = spiking_output_neuron.membrane_time
+        pass
 
     def _plot_spikes(self, time_steps):
         plt.figure(figsize=(12, 6))
@@ -158,7 +153,7 @@ class SNN:
                 else:
                     # empty line for neurons with no spikes
                     plt.vlines(-1, neuron_index - 0.1, neuron_index + 0.1, color="none", linewidth=3)
-                    
+
                 labels.append(f"{layer.capitalize()} {i + 1}")
                 neuron_index += 1
 
@@ -248,7 +243,7 @@ class SNN:
             print(f"Output Neuron {i + 1}: Membrane Potential = {potential[t]:.4f}")
 
         if self.spiking_output_neuron is not None:
-            print(f"Neuron {self.spiking_output_neuron + 1} selected to fire.")
+            print(f"Neuron {self.spiking_output_neuron.index + 1} selected to fire.")
         else:
             print("No neuron selected to fire at this time.")
 
@@ -307,15 +302,15 @@ class SNN:
                 output_membrane_potentials[i].append(neuron.membrane_potential)
 
             self._calc_spike_probabilities(t)
-
-            #self.learn_weights(t, spiking_output_neuron_idx)
-            #self.learn_bias(spiking_output_neuron_idx)
-            #self.learn_delays(t, spiking_output_neuron_idx)
-
             self._select_output_neuron_to_spike(t_star)
 
             if t == t_star:
                 self._print_results_at_time(t, output_membrane_potentials)
+
+            if self.spiking_output_neuron is not None:
+                self.learn_weights(t_star)
+                #self.learn_bias(spiking_output_neuron_idx)
+                #self.learn_delays(t, spiking_output_neuron_idx)
 
 
         self._plot_spikes(time_steps)
