@@ -10,7 +10,8 @@ class Synapse:
         self.delay = delay
 
 class Neuron:
-    def __init__(self):
+    def __init__(self, index):
+        self.index = index
         self.synapses_to_next_layer = []
         self.synapses_to_prev_layer = []
 
@@ -20,15 +21,22 @@ class Neuron:
         self.membrane_time = 10
 
     # membrane potential calculation at time t
-    def calc_membrane_potential(self, t):
+    def calc_membrane_potential(self, t, psp):
         self.membrane_potential = self.bias
 
         for synapse in self.synapses_to_prev_layer:
-            diff = t - synapse.delay
-            if diff >= 0:
-                self.membrane_potential += synapse.weight * synapse.input_neuron.spike_occurred_in_time_window(diff)
+            t_new = t - synapse.delay
+            if t_new >= 0:
+                in_psp = self.is_in_PSP(t_new, synapse.input_neuron.index, psp)
+                self.membrane_potential += synapse.weight * in_psp
 
-    # return if neuron spiked in time window [t, t + membrane_time)
+    def is_in_PSP(self, t, input_neuron_index, psp):
+        if t in psp.get(input_neuron_index, []):
+            return 1
+        else:
+            return 0
+
+            # return if neuron spiked in time window [t, t + membrane_time)
     def spike_occurred_in_time_window(self, t):
         # spike did not occur yet
         if self.spike_time == -1:
@@ -45,7 +53,7 @@ class Neuron:
 
 class SNN:
     def __init__(self, snn_layers):
-        self.neurons = {name: [Neuron() for _ in range(size)] for name, size in snn_layers.items()}
+        self.neurons = self._generate_neurons(snn_layers)
         self._generate_synapses()
 
         # for each neuron, store the spike activity
@@ -63,6 +71,12 @@ class SNN:
         self.post_synaptic_potentials = {
             i: [] for i in range(len(self.neurons["input"]))
         }
+
+    def _generate_neurons(self, snn_layers):
+        neurons = {}
+        for name, size in snn_layers.items():
+            neurons[name] = [Neuron(index) for index in range(size)]
+        return neurons
 
     def _generate_synapses(self):
         input_neurons = self.neurons["input"]
@@ -300,7 +314,7 @@ class SNN:
             #    self.spike_activity["input"][i].append(neuron.spike_occurred_at_time(t))
 
             for i, neuron in enumerate(self.neurons["output"]):
-                neuron.calc_membrane_potential(t)
+                neuron.calc_membrane_potential(t, self.post_synaptic_potentials)
                 output_membrane_potentials[i].append(neuron.membrane_potential)
 
             spiking_output_neuron_idx, probabilities = self._select_output_neuron_to_spike(t)
