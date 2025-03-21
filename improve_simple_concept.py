@@ -285,23 +285,26 @@ class SNN:
         print("Final Results:\n" + "=" * 30)
         print("Final Bias Values:")
         print("-" * 20)
-        for layer_name, neurons in self.neurons.items():
-            biases = [round(neuron.bias, 4) for neuron in neurons]
-            print(f"{layer_name.capitalize()} Layer: {dict(enumerate(biases, start=1))}")
+        for i, output_neuron in enumerate(self.neurons["output"]):
+            print(f"  w_{i + 1}0: {round(output_neuron.bias, 4)}")
 
-        print("\nFinal Synaptic Weights and Delays:")
+
+        print("\nFinal Synaptic Weights w_ki:")
         print("-" * 20)
-        for layer_name, neurons in self.neurons.items():
-            for neuron_idx, neuron in enumerate(neurons, start=1):
-                weights = dict(enumerate([round(synapse.weight, 4) for synapse in neuron.synapses_to_next_layer], start=1))
-                delays = dict(enumerate([round(synapse.delay, 4) for synapse in neuron.synapses_to_next_layer], start=1))
+        for i, output_neuron in enumerate(self.neurons["output"]):
+            print(f"Output Neuron {i + 1}:")
+            for synapse in output_neuron.synapses_to_prev_layer:
+                print(f"  w_{i + 1}{synapse.input_neuron.index + 1}: {round(synapse.weight, 4)}")
 
-                if weights:
-                    print(f"{layer_name.capitalize()} Neuron {neuron_idx}:")
-                    print(f"  Weights: {weights}")
-                    print(f"  Delays:  {delays}")
+        print("\nFinal Synaptic Delays d_ki:")
+        print("-" * 20)
+        for i, output_neuron in enumerate(self.neurons["output"]):
+            print(f"Output Neuron {i + 1}:")
+            for synapse in output_neuron.synapses_to_prev_layer:
+                print(f"  d_{i + 1}{synapse.input_neuron.index + 1}:  {round(synapse.delay, 4)}")
 
-        print("=" * 30)
+
+        print("=" * 40)
 
     def _print_spikes_and_psp(self):
         print("input spike times")
@@ -342,7 +345,7 @@ class SNN:
         self._plot_spikes_and_psp(time_steps)
         self._plot_output_membrane_potentials(time_steps)
         self._print_results()
-        self._print_spikes_and_psp()
+        #self._print_spikes_and_psp()
 
 
 if __name__ == "__main__":
