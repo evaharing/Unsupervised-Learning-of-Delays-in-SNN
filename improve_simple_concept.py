@@ -122,7 +122,7 @@ class SNN:
         self.spike_times["output"][selected_neuron].append(t)
         self.spiking_output_neuron = self.neurons["output"][selected_neuron]
 
-    def learn_weights(self, t, eta=0.05):
+    def _learn_weights(self, t, eta=0.05):
         output_spike = 1 if self.spike_times["output"][self.spiking_output_neuron.index][0] == t else 0
 
         if output_spike == 1:
@@ -136,7 +136,7 @@ class SNN:
                     synapse.weight -= eta
                     print(f"decay {synapse.weight}")
 
-    def learn_bias(self, t, eta=0.1):
+    def _learn_bias(self, t, eta=0.1):
         output_spike = 1 if self.spike_times["output"][self.spiking_output_neuron.index][0] == t else 0
         if output_spike == 1:
             self.spiking_output_neuron.bias += eta * (np.exp(-self.spiking_output_neuron.bias) - 1)
@@ -145,7 +145,7 @@ class SNN:
             print(f"no bias change {self.spiking_output_neuron.bias}")
 
 
-    def learn_delays(self, t, eta=1):
+    def _learn_delays(self, t, eta=1):
         output_spike = 1 if self.spike_times["output"][self.spiking_output_neuron.index][0] == t else 0
 
         diff = t - self.spiking_output_neuron.membrane_time / 2
@@ -331,9 +331,9 @@ class SNN:
                 self._select_output_neuron_to_spike(t)
 
                 if self.spiking_output_neuron is not None:
-                    self.learn_weights(t)
-                    self.learn_bias(t)
-                    self.learn_delays(t)
+                    self._learn_weights(t)
+                    #self._learn_bias(t)
+                    self._learn_delays(t)
 
                 self._print_results_at_time(t)
 
