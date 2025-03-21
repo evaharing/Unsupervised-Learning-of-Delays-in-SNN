@@ -37,9 +37,12 @@ class Neuron:
 
 
 class SNN:
-    def __init__(self, snn_layers, delays):
+    def __init__(self, snn_layers, input_spikes, delays):
         self.neurons = self._generate_neurons(snn_layers)
         self._generate_synapses(delays)
+
+        # todo add init delays in first iteration to input spikes?
+        self.input_spikes = input_spikes
 
     def _generate_neurons(self, snn_layers):
         neurons = {}
@@ -60,9 +63,9 @@ class SNN:
                 input_neuron.synapses_to_next_layer.append(synapse)
                 output_neuron.synapses_to_prev_layer.append(synapse)
 
-    def _generate_input_spikes(self, t, spike_times):
+    def _generate_input_spikes(self, t):
         for i, input_neuron in enumerate(self.neurons["input"]):
-            if t in spike_times.get(i, []):
+            if t in self.input_spikes.get(i, []):
                 self.spike_times["input"][i].append(t)
                 self.post_synaptic_potentials[i] += list(range(t, t + input_neuron.membrane_time))
 
@@ -154,6 +157,20 @@ class SNN:
 
         # Reset spiking output neuron
         self.spiking_output_neuron = None
+
+    def _update_input_spikes(self):
+        new_input_spikes = {i: [] for i in range(len(self.neurons["input"]))}
+
+        for synapse in self.spiking_output_neuron.synapses_to_prev_layer:
+            input_neuron = synapse.input_neuron
+            if len(self.spike_times["input"][input_neuron.index]) > 0:
+                # todo: do this for all spikes of an input neuron not only the last
+                last_spike = self.spike_times["input"][input_neuron.index][-1]
+                new_spike_time = last_spike + synapse.delay
+                new_input_spikes[input_neuron.index].append(new_spike_time)
+
+        print(f"New input spikes: {new_input_spikes}")
+        return new_input_spikes
 
     def _plot_spikes(self, time_steps):
         plt.figure(figsize=(12, 6))
@@ -310,12 +327,12 @@ class SNN:
             print(f"\tneuron {i + 1}: {self.spike_times['output'][i]}")
 
 
-    def run(self, time_steps, t_star, input_spikes):
+    def run(self, time_steps, t_star):
         self._reset(time_steps)
 
         for t in range(time_steps):
 
-            self._generate_input_spikes(t, input_spikes)
+            self._generate_input_spikes(t)
 
             for i, neuron in enumerate(self.neurons["output"]):
                 neuron.calc_membrane_potential(t, self.post_synaptic_potentials)
@@ -326,7 +343,7 @@ class SNN:
                 self._select_output_neuron_to_spike(t)
 
                 if self.spiking_output_neuron is not None:
-                    self._learn_weights(t)
+                    #self._learn_weights(t)
                     #self._learn_bias(t)
                     self._learn_delays(t)
 
@@ -339,9 +356,18 @@ class SNN:
         self._print_results()
         #self._print_spikes_and_psp()
 
+        print(f"Old input spikes: {self.input_spikes}")
+        self.input_spikes = self._update_input_spikes()
+
 
 if __name__ == "__main__":
     layers = {"input": 3, "output": 2}
+
+    input_spikes = {
+        0: [10],
+        1: [25],
+        2: [40]
+    }
 
     # fixed delays for synapses
     delays = [[10, 30, 17], [15, 15, 15]]
@@ -351,15 +377,10 @@ if __name__ == "__main__":
 
     # random delays for synapses
     # delays = np.random.randint(5, 20, (len(output_neurons), len(input_neurons)))
-    snn = SNN(layers, delays)
-
-
+    snn = SNN(layers, input_spikes, delays)
 
     simulation_time = 80
     t_star = 60
-    input_spikes = {
-        0: [10],
-        1: [25],
-        2: [40]
-    }
-    snn.run(simulation_time, t_star, input_spikes)
+
+    snn.run(simulation_time, t_star)
+    snn.run(simulation_time, t_star)
