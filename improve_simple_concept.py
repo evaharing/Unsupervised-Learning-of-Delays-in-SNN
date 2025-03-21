@@ -69,13 +69,7 @@ class SNN:
                 input_neuron.synapses_to_next_layer.append(synapse)
                 output_neuron.synapses_to_prev_layer.append(synapse)
 
-    def _spike_fixed(self, t):
-        spike_times = {
-            0: [10],
-            1: [25],
-            2: [40]
-        }
-
+    def _generate_input_spikes(self, t, spike_times):
         for i, input_neuron in enumerate(self.neurons["input"]):
             if t in spike_times.get(i, []):
                 self.spike_times["input"][i].append(t)
@@ -325,12 +319,12 @@ class SNN:
             print(f"\tneuron {i + 1}: {self.spike_times['output'][i]}")
 
 
-    def run(self, time_steps, t_star):
+    def run(self, time_steps, t_star, input_spikes):
         self._reset(time_steps)
 
         for t in range(time_steps):
 
-            self._spike_fixed(t)
+            self._generate_input_spikes(t, input_spikes)
 
             for i, neuron in enumerate(self.neurons["output"]):
                 neuron.calc_membrane_potential(t, self.post_synaptic_potentials)
@@ -348,7 +342,7 @@ class SNN:
                 self._print_results_at_time(t)
 
 
-        self._plot_spikes(time_steps)
+        #self._plot_spikes(time_steps)
         self._plot_spikes_and_psp(time_steps)
         self._plot_output_membrane_potentials(time_steps)
         self._print_results()
@@ -361,4 +355,11 @@ if __name__ == "__main__":
     snn = SNN(layers, simulation_time)
 
     t_star = 60
-    snn.run(simulation_time, t_star)
+    input_spikes = {
+        0: [10],
+        1: [25],
+        2: [40]
+    }
+
+    delays = [[10, 30, 17], [15, 15, 15]]
+    snn.run(simulation_time, t_star, input_spikes)
