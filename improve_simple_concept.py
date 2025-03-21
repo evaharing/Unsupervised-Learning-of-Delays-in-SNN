@@ -37,9 +37,9 @@ class Neuron:
 
 
 class SNN:
-    def __init__(self, snn_layers, simulation_time):
+    def __init__(self, snn_layers, delays):
         self.neurons = self._generate_neurons(snn_layers)
-        self._generate_synapses()
+        self._generate_synapses(delays)
 
     def _generate_neurons(self, snn_layers):
         neurons = {}
@@ -47,18 +47,9 @@ class SNN:
             neurons[name] = [Neuron(index) for index in range(size)]
         return neurons
 
-    def _generate_synapses(self):
+    def _generate_synapses(self, delays):
         input_neurons = self.neurons["input"]
         output_neurons = self.neurons["output"]
-
-        # fixed delays for synapses
-        delays = [[10, 30, 17], [15, 15, 15]]
-
-        # no delays for input neurons
-        # delays = [[0, 0, 0], [0, 0, 0]]
-
-        # random delays for synapses
-        # delays = np.random.randint(5, 20, (len(output_neurons), len(input_neurons)))
 
         for i, output_neuron in enumerate(output_neurons):
             for j, input_neuron in enumerate(input_neurons):
@@ -139,7 +130,7 @@ class SNN:
                 else:
                     print(f"no change {synapse.delay}")
 
-    def _reset(self, simulation_time):
+    def _reset(self, time_steps):
         # Reset spike times
         self.spike_times = {
             "input": [[] for _ in self.neurons["input"]],
@@ -158,7 +149,7 @@ class SNN:
 
         # Reset spike probabilities
         self.spike_probabilities = {
-            t: [] for t in range(simulation_time)
+            t: [] for t in range(time_steps)
         }
 
         # Reset spiking output neuron
@@ -351,15 +342,24 @@ class SNN:
 
 if __name__ == "__main__":
     layers = {"input": 3, "output": 2}
-    simulation_time = 80
-    snn = SNN(layers, simulation_time)
 
+    # fixed delays for synapses
+    delays = [[10, 30, 17], [15, 15, 15]]
+
+    # no delays for input neurons
+    # delays = [[0, 0, 0], [0, 0, 0]]
+
+    # random delays for synapses
+    # delays = np.random.randint(5, 20, (len(output_neurons), len(input_neurons)))
+    snn = SNN(layers, delays)
+
+
+
+    simulation_time = 80
     t_star = 60
     input_spikes = {
         0: [10],
         1: [25],
         2: [40]
     }
-
-    delays = [[10, 30, 17], [15, 15, 15]]
     snn.run(simulation_time, t_star, input_spikes)
