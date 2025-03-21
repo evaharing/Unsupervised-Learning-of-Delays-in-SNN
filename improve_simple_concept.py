@@ -131,19 +131,39 @@ class SNN:
 
                 if input_spike == 1:
                     synapse.weight += eta * (np.exp(-synapse.weight) - 1)
-                    print(f"add {eta * (np.exp(-0.01) - 1)}")
-                    print(f"add {eta * (np.exp(-0.05) - 1)}")
-                    print(f"add {eta * (np.exp(-0.1) - 1)}")
                     print(f"growth {synapse.weight}")
                 elif input_spike == 0:
                     synapse.weight -= eta
                     print(f"decay {synapse.weight}")
 
-    def learn_bias(self, neuron_index, eta=0.1):
-        pass
+    def learn_bias(self, t, eta=0.1):
+        output_spike = 1 if self.spike_times["output"][self.spiking_output_neuron.index][0] == t else 0
+        if output_spike == 1:
+            self.spiking_output_neuron.bias += eta * (np.exp(-self.spiking_output_neuron.bias) - 1)
+            print(f"bias growth {self.spiking_output_neuron.bias}")
+        else:
+            print(f"no bias change {self.spiking_output_neuron.bias}")
 
-    def learn_delays(self, t, neuron_index, eta=0.1):
-        pass
+
+    def learn_delays(self, t, eta=1):
+        output_spike = 1 if self.spike_times["output"][self.spiking_output_neuron.index][0] == t else 0
+
+        diff = t - self.spiking_output_neuron.membrane_time / 2
+
+        if output_spike == 1:
+            for synapse in self.spiking_output_neuron.synapses_to_prev_layer:
+                input_neuron = synapse.input_neuron
+                input_spike_times = self.spike_times["input"][input_neuron.index]
+                if len(input_spike_times) == 0:
+                    continue
+                elif input_spike_times[0] + synapse.delay < diff:
+                    synapse.delay += eta
+                    print(f"more delay {synapse.delay}")
+                elif input_spike_times[0] + synapse.delay > diff:
+                    synapse.delay -= eta
+                    print(f"less delay {synapse.delay}")
+                else:
+                    print(f"no change {synapse.delay}")
 
     def _plot_spikes(self, time_steps):
         plt.figure(figsize=(12, 6))
@@ -312,8 +332,8 @@ class SNN:
 
                 if self.spiking_output_neuron is not None:
                     self.learn_weights(t)
-                    #self.learn_bias(spiking_output_neuron_idx)
-                    #self.learn_delays(t, spiking_output_neuron_idx)
+                    self.learn_bias(t)
+                    self.learn_delays(t)
 
                 self._print_results_at_time(t)
 
@@ -330,5 +350,5 @@ if __name__ == "__main__":
     simulation_time = 80
     snn = SNN(layers, simulation_time)
 
-    t_star = 45
+    t_star = 60
     snn.run(simulation_time, t_star)
