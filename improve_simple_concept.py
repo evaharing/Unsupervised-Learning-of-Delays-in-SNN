@@ -306,16 +306,16 @@ class SNN:
                 neuron.calc_membrane_potential(t, self.post_synaptic_potentials)
                 self.output_membrane_potentials[i].append(neuron.membrane_potential)
 
-            self._calc_spike_probabilities(t)
-            self._select_output_neuron_to_spike(t_star)
-
             if t == t_star:
-                self._print_results_at_time(t)
+                self._calc_spike_probabilities(t)
+                self._select_output_neuron_to_spike(t)
 
                 if self.spiking_output_neuron is not None:
                     self.learn_weights(t)
                     #self.learn_bias(spiking_output_neuron_idx)
                     #self.learn_delays(t, spiking_output_neuron_idx)
+
+                self._print_results_at_time(t)
 
 
         self._plot_spikes(time_steps)
