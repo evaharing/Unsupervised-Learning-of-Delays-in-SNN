@@ -41,25 +41,6 @@ class SNN:
         self.neurons = self._generate_neurons(snn_layers)
         self._generate_synapses()
 
-        self.spike_times = {
-            "input": [[] for _ in self.neurons["input"]],
-            "output": [[] for _ in self.neurons["output"]]
-        }
-
-        self.post_synaptic_potentials = {
-            i: [] for i in range(len(self.neurons["input"]))
-        }
-
-        self.output_membrane_potentials = {
-            i: [] for i in range(len(self.neurons["output"]))
-        }
-
-        self.spike_probabilities = {
-            t: [] for t in range(simulation_time)
-        }
-
-        self.spiking_output_neuron = None
-
     def _generate_neurons(self, snn_layers):
         neurons = {}
         for name, size in snn_layers.items():
@@ -144,7 +125,6 @@ class SNN:
         else:
             print(f"no bias change {self.spiking_output_neuron.bias}")
 
-
     def _learn_delays(self, t, eta=1):
         output_spike = 1 if self.spike_times["output"][self.spiking_output_neuron.index][0] == t else 0
 
@@ -164,6 +144,31 @@ class SNN:
                     print(f"less delay {synapse.delay}")
                 else:
                     print(f"no change {synapse.delay}")
+
+    def _reset(self, simulation_time):
+        # Reset spike times
+        self.spike_times = {
+            "input": [[] for _ in self.neurons["input"]],
+            "output": [[] for _ in self.neurons["output"]]
+        }
+
+        # Reset post-synaptic potentials
+        self.post_synaptic_potentials = {
+            i: [] for i in range(len(self.neurons["input"]))
+        }
+
+        # Reset output membrane potentials
+        self.output_membrane_potentials = {
+            i: [] for i in range(len(self.neurons["output"]))
+        }
+
+        # Reset spike probabilities
+        self.spike_probabilities = {
+            t: [] for t in range(simulation_time)
+        }
+
+        # Reset spiking output neuron
+        self.spiking_output_neuron = None
 
     def _plot_spikes(self, time_steps):
         plt.figure(figsize=(12, 6))
@@ -321,6 +326,8 @@ class SNN:
 
 
     def run(self, time_steps, t_star):
+        self._reset(time_steps)
+
         for t in range(time_steps):
 
             self._spike_fixed(t)
