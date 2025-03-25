@@ -43,7 +43,6 @@ class SNN:
         self.delays_over_time = {}
         self._generate_synapses(delays)
 
-        # todo add initial delays in first iteration to input spikes?
         self.input_spikes = input_spikes
 
     def _generate_neurons(self, snn_layers):
@@ -394,14 +393,14 @@ class SNN:
         self._record_weights_and_delays()
 
         #self._plot_spikes(time_steps)
-        #self._plot_spikes_and_psp(time_steps)
-        #self._plot_output_membrane_potentials(time_steps)
-        #self._print_results()
+        self._plot_spikes_and_psp(time_steps)
+        self._plot_output_membrane_potentials(time_steps)
+        self._print_results()
         #self._print_spikes_and_psp()
 
-        # todo leave in?
-        #print(f"Old input spikes: {self.input_spikes}")
-        #self.input_spikes = self._update_input_spikes()
+        # todo update input spikes?
+        print(f"Old input spikes: {self.input_spikes}")
+        self.input_spikes = self._update_input_spikes()
 
 
 if __name__ == "__main__":
@@ -426,10 +425,10 @@ if __name__ == "__main__":
     simulation_time = 80
     t_star = 60
 
-    training_iterations = 20
+    training_iterations = 1
     for i in range(training_iterations):
         print(f"\n=== Training Iteration {i + 1} ===")
         snn.run(simulation_time, t_star)
 
-    snn.plot_weights()
-    snn.plot_delays()
+    #snn.plot_weights()
+    #snn.plot_delays()
