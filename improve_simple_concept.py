@@ -104,10 +104,8 @@ class SNN:
                 # todo add new learnign rules
                 if input_spike == 1:
                     synapse.weight += eta * (np.exp(-synapse.weight) - 1)
-                    print(f"growth {synapse.weight}")
                 elif input_spike == 0:
                     synapse.weight -= eta
-                    print(f"decay {synapse.weight}")
 
                 # prevent negative weights
                 if synapse.weight < 0:
