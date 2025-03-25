@@ -41,7 +41,7 @@ class SNN:
         self.neurons = self._generate_neurons(snn_layers)
         self._generate_synapses(delays)
 
-        # todo add init delays in first iteration to input spikes?
+        # todo add initial delays in first iteration to input spikes?
         self.input_spikes = input_spikes
 
     def _generate_neurons(self, snn_layers):
@@ -98,12 +98,17 @@ class SNN:
             for synapse in self.spiking_output_neuron.synapses_to_prev_layer:
                 input_spike = synapse.input_neuron.is_in_PSP(t, synapse.input_neuron, self.post_synaptic_potentials)
 
+                # todo add new learnign rules
                 if input_spike == 1:
                     synapse.weight += eta * (np.exp(-synapse.weight) - 1)
                     print(f"growth {synapse.weight}")
                 elif input_spike == 0:
                     synapse.weight -= eta
                     print(f"decay {synapse.weight}")
+
+                # prevent negative weights
+                if synapse.weight < 0:
+                    synapse.weight = 0
 
     def _learn_bias(self, t, eta=0.1):
         output_spike = 1 if self.spike_times["output"][self.spiking_output_neuron.index][0] == t else 0
@@ -128,6 +133,7 @@ class SNN:
                     synapse.delay += eta
                     print(f"more delay {synapse.delay}")
                 elif input_spike_times[0] + synapse.delay > diff:
+                    # todo check if delay is not negative
                     synapse.delay -= eta
                     print(f"less delay {synapse.delay}")
                 else:
@@ -166,6 +172,7 @@ class SNN:
             if len(self.spike_times["input"][input_neuron.index]) > 0:
                 # todo: do this for all spikes of an input neuron not only the last
                 last_spike = self.spike_times["input"][input_neuron.index][-1]
+                # todo: only add change of delay?
                 new_spike_time = last_spike + synapse.delay
                 new_input_spikes[input_neuron.index].append(new_spike_time)
 
@@ -356,8 +363,9 @@ class SNN:
         self._print_results()
         #self._print_spikes_and_psp()
 
-        print(f"Old input spikes: {self.input_spikes}")
-        self.input_spikes = self._update_input_spikes()
+        # todo leave in?
+        #print(f"Old input spikes: {self.input_spikes}")
+        #self.input_spikes = self._update_input_spikes()
 
 
 if __name__ == "__main__":
