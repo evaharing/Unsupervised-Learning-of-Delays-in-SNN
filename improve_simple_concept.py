@@ -129,15 +129,20 @@ class SNN:
                 input_spike_times = self.spike_times["input"][input_neuron.index]
                 if len(input_spike_times) == 0:
                     continue
+                # todo: do this for all spikes of an input neuron not only the last
                 elif input_spike_times[0] + synapse.delay < diff:
                     synapse.delay += eta
                     print(f"more delay {synapse.delay}")
                 elif input_spike_times[0] + synapse.delay > diff:
-                    # todo check if delay is not negative
                     synapse.delay -= eta
                     print(f"less delay {synapse.delay}")
                 else:
                     print(f"no change {synapse.delay}")
+
+                # prevent negative delays
+                if synapse.delay < 0:
+                    print("delay is negative")
+                    synapse.delay = 0
 
     def _reset(self, time_steps):
         # Reset spike times
