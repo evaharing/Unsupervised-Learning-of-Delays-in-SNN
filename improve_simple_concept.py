@@ -39,6 +39,7 @@ class Neuron:
 class SNN:
     def __init__(self, snn_layers, input_spikes, delays):
         self.neurons = self._generate_neurons(snn_layers)
+        self.weights_over_time = {}
         self._generate_synapses(delays)
 
         # todo add initial delays in first iteration to input spikes?
@@ -58,6 +59,7 @@ class SNN:
             for j, input_neuron in enumerate(input_neurons):
                 delay = delays[i][j] if i < len(delays) and j < len(delays[i]) else 0
                 weight = 0.1
+                self.weights_over_time[(i, j)] = [weight]
                 synapse = Synapse(input_neuron, output_neuron, weight, delay)
 
                 input_neuron.synapses_to_next_layer.append(synapse)
@@ -132,12 +134,8 @@ class SNN:
                 # todo: do this for all spikes of an input neuron not only the last
                 elif input_spike_times[0] + synapse.delay < diff:
                     synapse.delay += eta
-                    print(f"more delay {synapse.delay}")
                 elif input_spike_times[0] + synapse.delay > diff:
                     synapse.delay -= eta
-                    print(f"less delay {synapse.delay}")
-                else:
-                    print(f"no change {synapse.delay}")
 
                 # prevent negative delays
                 if synapse.delay < 0:
@@ -183,6 +181,11 @@ class SNN:
 
         print(f"New input spikes: {new_input_spikes}")
         return new_input_spikes
+
+    def _record_weights(self):
+        for i, output_neuron in enumerate(self.neurons["output"]):
+            for j, synapse in enumerate(output_neuron.synapses_to_prev_layer):
+                self.weights_over_time[(i, j)].append(synapse.weight)
 
     def _plot_spikes(self, time_steps):
         plt.figure(figsize=(12, 6))
@@ -282,6 +285,20 @@ class SNN:
         plt.grid(True)
         plt.show()
 
+    def plot_weights(self):
+        print(self.weights_over_time)
+
+        plt.figure(figsize=(12, 8))
+        for (i, j), weights in self.weights_over_time.items():
+            plt.plot(weights, label=f"Synapse {i + 1}-{j + 1}", marker="o", linestyle="-")
+
+        plt.title("Synaptic Weight Changes Over Training Runs")
+        plt.xlabel("Training Run")
+        plt.ylabel("Weight Value")
+        plt.legend(title="Synapse")
+        plt.grid(True)
+        plt.show()
+
     def _print_results_at_time(self, t):
         print(f"Results at time Step: {t}\n" + "=" * 30)
 
@@ -355,17 +372,18 @@ class SNN:
                 self._select_output_neuron_to_spike(t)
 
                 if self.spiking_output_neuron is not None:
-                    #self._learn_weights(t)
+                    self._learn_weights(t)
                     #self._learn_bias(t)
                     self._learn_delays(t)
 
                 self._print_results_at_time(t)
 
+        self._record_weights()
 
         #self._plot_spikes(time_steps)
-        self._plot_spikes_and_psp(time_steps)
-        self._plot_output_membrane_potentials(time_steps)
-        self._print_results()
+        #self._plot_spikes_and_psp(time_steps)
+        #self._plot_output_membrane_potentials(time_steps)
+        #self._print_results()
         #self._print_spikes_and_psp()
 
         # todo leave in?
@@ -395,5 +413,9 @@ if __name__ == "__main__":
     simulation_time = 80
     t_star = 60
 
-    snn.run(simulation_time, t_star)
-    snn.run(simulation_time, t_star)
+    training_iterations = 1
+    for i in range(training_iterations):
+        print(f"\n=== Training Iteration {i + 1} ===")
+        snn.run(simulation_time, t_star)
+
+    snn.plot_weights()
