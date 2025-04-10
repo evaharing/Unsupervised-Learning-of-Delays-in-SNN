@@ -94,16 +94,16 @@ class SNN:
         self.spike_times["output"][selected_neuron].append(t)
         self.spiking_output_neuron = self.neurons["output"][selected_neuron]
 
-    def _learn_weights(self, t, eta=0.05):
+    def _learn_weights(self, t, eta=0.01):
         output_spike = 1 if self.spike_times["output"][self.spiking_output_neuron.index][0] == t else 0
 
+        constant = 10
         if output_spike == 1:
             for synapse in self.spiking_output_neuron.synapses_to_prev_layer:
-                input_spike = synapse.input_neuron.is_in_PSP(t, synapse.input_neuron, self.post_synaptic_potentials)
+                input_spike = synapse.input_neuron.is_in_PSP(t - synapse.delay, synapse.input_neuron, self.post_synaptic_potentials)
 
-                # todo add new learnign rules
                 if input_spike == 1:
-                    synapse.weight += eta * (np.exp(-synapse.weight) - 1)
+                    synapse.weight += eta * (constant * np.exp(-synapse.weight) - 1)
                 elif input_spike == 0:
                     synapse.weight -= eta
 
@@ -384,7 +384,7 @@ class SNN:
                 if self.spiking_output_neuron is not None:
                     self._learn_weights(t)
                     #self._learn_bias(t)
-                    self._learn_delays(t)
+                    #self._learn_delays(t)
 
                 self._print_results_at_time(t)
 
@@ -397,8 +397,8 @@ class SNN:
         #self._print_spikes_and_psp()
 
         # todo update input spikes?
-        print(f"Old input spikes: {self.input_spikes}")
-        self.input_spikes = self._update_input_spikes()
+        # print(f"Old input spikes: {self.input_spikes}")
+        # self.input_spikes = self._update_input_spikes()
 
 
 if __name__ == "__main__":
