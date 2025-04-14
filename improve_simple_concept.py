@@ -290,7 +290,7 @@ class SNN:
     def plot_weights(self):
         plt.figure(figsize=(12, 8))
         for (i, j), weights in self.weights_over_time.items():
-            plt.plot(weights, label=f"Synapse {i + 1}-{j + 1}", marker="o", linestyle="-")
+            plt.plot(weights, label=f"Synapse {i + 1}-{j + 1}", linestyle="-")
 
         plt.title("Synaptic Weight Changes Over Training Runs")
         plt.xlabel("Training Run")
@@ -302,7 +302,7 @@ class SNN:
     def plot_delays(self):
         plt.figure(figsize=(12, 8))
         for (i, j), weights in self.delays_over_time.items():
-            plt.plot(weights, label=f"Synapse {i + 1}-{j + 1}", marker="o", linestyle="-")
+            plt.plot(weights, label=f"Synapse {i + 1}-{j + 1}", linestyle="-")
 
         plt.title("Synaptic Delay Changes Over Training Runs")
         plt.xlabel("Training Run")
