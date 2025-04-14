@@ -16,7 +16,7 @@ class Neuron:
         self.synapses_to_prev_layer = []
 
         self.membrane_potential = 0
-        self.bias = 0
+        self.bias = 0.1
         self.membrane_time = 10
 
     # membrane potential calculation at time t
@@ -113,11 +113,13 @@ class SNN:
 
     def _learn_bias(self, t, eta=0.1):
         output_spike = 1 if self.spike_times["output"][self.spiking_output_neuron.index][0] == t else 0
+
+        constant = 10
         if output_spike == 1:
-            self.spiking_output_neuron.bias += eta * (np.exp(-self.spiking_output_neuron.bias) - 1)
-            print(f"bias growth {self.spiking_output_neuron.bias}")
+            self.spiking_output_neuron.bias += eta * (constant * np.exp(-self.spiking_output_neuron.bias) - 1)
+            print(f"bias growth {round(self.spiking_output_neuron.bias, 4)}")
         else:
-            print(f"no bias change {self.spiking_output_neuron.bias}")
+            print(f"no bias change {round(self.spiking_output_neuron.bias, 4)}")
 
     def _learn_delays(self, t, eta=1):
         output_spike = 1 if self.spike_times["output"][self.spiking_output_neuron.index][0] == t else 0
@@ -383,16 +385,16 @@ class SNN:
 
                 if self.spiking_output_neuron is not None:
                     self._learn_weights(t)
-                    #self._learn_bias(t)
-                    #self._learn_delays(t)
+                    self._learn_bias(t)
+                    self._learn_delays(t)
 
                 self._print_results_at_time(t)
 
         self._record_weights_and_delays()
 
         #self._plot_spikes(time_steps)
-        self._plot_spikes_and_psp(time_steps)
-        self._plot_output_membrane_potentials(time_steps)
+        #self._plot_spikes_and_psp(time_steps)
+        #self._plot_output_membrane_potentials(time_steps)
         self._print_results()
         #self._print_spikes_and_psp()
 
