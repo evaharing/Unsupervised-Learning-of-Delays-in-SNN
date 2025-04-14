@@ -402,9 +402,10 @@ class SNN:
 
             #self._plot_spikes(time_steps)
             self._plot_spikes_and_psp(time_steps)
-            #self._plot_output_membrane_potentials(time_steps)
-            self._print_results()
-            #self._print_spikes_and_psp()
+
+        #self._plot_output_membrane_potentials(time_steps)
+        self._print_results()
+        #self._print_spikes_and_psp()
 
         # todo update input spikes?
         # print(f"Old input spikes: {self.input_spikes}")
