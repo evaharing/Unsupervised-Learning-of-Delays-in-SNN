@@ -425,10 +425,10 @@ if __name__ == "__main__":
     simulation_time = 80
     t_star = 60
 
-    training_iterations = 1
+    training_iterations = 700
     for i in range(training_iterations):
         print(f"\n=== Training Iteration {i + 1} ===")
         snn.run(simulation_time, t_star)
 
-    #snn.plot_weights()
-    #snn.plot_delays()
+    snn.plot_weights()
+    snn.plot_delays()
