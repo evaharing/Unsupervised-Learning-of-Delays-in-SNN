@@ -254,7 +254,7 @@ class SNN:
             labels.append(f"Output {i + 1}")
             neuron_index += 1
 
-        plt.xlim(0, time_steps)
+        plt.xlim(0, time_steps + 10)
         plt.xlabel("Time Step")
         plt.ylabel("Neurons")
         plt.title("Spikes and PSP Over Time")
@@ -390,7 +390,7 @@ class SNN:
         self._record_weights_and_delays()
 
         #self._plot_spikes(time_steps)
-        #self._plot_spikes_and_psp(time_steps)
+        self._plot_spikes_and_psp(time_steps)
         #self._plot_output_membrane_potentials(time_steps)
         self._print_results()
         #self._print_spikes_and_psp()
@@ -422,10 +422,10 @@ if __name__ == "__main__":
     simulation_time = 80
     t_star = 60
 
-    training_iterations = 700
+    training_iterations = 2
     for i in range(training_iterations):
         print(f"\n=== Training Iteration {i + 1} ===")
         snn.run(simulation_time, t_star)
 
-    snn.plot_weights()
-    snn.plot_delays()
+    #snn.plot_weights()
+    #snn.plot_delays()
