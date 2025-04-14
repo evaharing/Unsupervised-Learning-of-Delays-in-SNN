@@ -222,21 +222,28 @@ class SNN:
 
     def _plot_spikes_and_psp(self, time_steps):
         plt.figure(figsize=(12, 6))
-        colors = {"input": "blue", "output": "red", "psp": "green"}
         neuron_index = 0
         labels = []
 
-        # input spikes and psp
         for i, spike_times in enumerate(self.spike_times["input"]):
             # spikes
             for spike_time in spike_times:
                 plt.vlines(spike_time, neuron_index - 0.1, neuron_index + 0.1,
-                           color=colors["input"], linewidth=3)
+                           "blue", linewidth=3)
 
             # psp
             for psp_time in self.post_synaptic_potentials.get(i, []):
-                plt.hlines(neuron_index, psp_time, psp_time + 1, color=colors["psp"],
+                plt.hlines(neuron_index, psp_time, psp_time + 1, "green",
                            linestyle="dashed", linewidth=2)
+
+            # delayed psp
+            for psp_time in self.post_synaptic_potentials.get(i, []):
+                for j, synapse in enumerate(self.neurons["input"][i].synapses_to_next_layer):
+                    delayed_psp_time = psp_time + synapse.delay
+
+                    if synapse.output_neuron.index == self.spiking_output_neuron.index:
+                        plt.hlines(neuron_index + 0.1, delayed_psp_time, delayed_psp_time + 1, "orange",
+                                   linestyle="dashed", linewidth=2)
 
             labels.append(f"Input {i + 1}")
             neuron_index += 1
@@ -246,7 +253,7 @@ class SNN:
             if len(spike_times) > 0:
                 for spike_time in spike_times:
                     plt.vlines(spike_time, neuron_index - 0.1, neuron_index + 0.1,
-                               color=colors["output"], linewidth=3)
+                               "red", linewidth=3)
             else:
                 # empty line for output neurons with no spikes
                 plt.vlines(-1, neuron_index - 0.1, neuron_index + 0.1, color="none", linewidth=3)
@@ -263,9 +270,10 @@ class SNN:
         plt.grid(axis="y", linestyle="--", alpha=0.7)
 
         # Add legend and show the plot
-        plt.plot([], [], color=colors["input"], linewidth=2, label="Input Spikes")
-        plt.plot([], [], color=colors["output"], linewidth=2, label="Output Spikes")
-        plt.plot([], [], color=colors["psp"], linestyle="dashed", linewidth=2, label="PSP")
+        plt.plot([], [], color="blue", linewidth=2, label="Input Spikes")
+        plt.plot([], [], color="red", linewidth=2, label="Output Spikes")
+        plt.plot([], [], color="green", linestyle="dashed", linewidth=2, label="PSP")
+        plt.plot([], [], color="orange", linestyle="dashed", linewidth=2, label="Delayed PSP")
         plt.legend(title="Legend", loc="upper right")
 
         plt.show()
@@ -389,11 +397,14 @@ class SNN:
 
         self._record_weights_and_delays()
 
-        #self._plot_spikes(time_steps)
-        self._plot_spikes_and_psp(time_steps)
-        #self._plot_output_membrane_potentials(time_steps)
-        self._print_results()
-        #self._print_spikes_and_psp()
+        if (iteration + 1) % 10 == 0 and iteration < 100:
+            print(f"Iteration {iteration + 1}:")
+
+            #self._plot_spikes(time_steps)
+            self._plot_spikes_and_psp(time_steps)
+            #self._plot_output_membrane_potentials(time_steps)
+            self._print_results()
+            #self._print_spikes_and_psp()
 
         # todo update input spikes?
         # print(f"Old input spikes: {self.input_spikes}")
@@ -422,9 +433,9 @@ if __name__ == "__main__":
     simulation_time = 80
     t_star = 60
 
-    training_iterations = 2
-    for i in range(training_iterations):
-        print(f"\n=== Training Iteration {i + 1} ===")
+    training_iterations = 600
+    for iteration in range(training_iterations):
+        print(f"\n=== Training Iteration {iteration + 1} ===")
         snn.run(simulation_time, t_star)
 
     #snn.plot_weights()
