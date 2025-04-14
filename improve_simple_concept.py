@@ -117,9 +117,6 @@ class SNN:
         constant = 10
         if output_spike == 1:
             self.spiking_output_neuron.bias += eta * (constant * np.exp(-self.spiking_output_neuron.bias) - 1)
-            print(f"bias growth {round(self.spiking_output_neuron.bias, 4)}")
-        else:
-            print(f"no bias change {round(self.spiking_output_neuron.bias, 4)}")
 
     def _learn_delays(self, t, eta=1):
         output_spike = 1 if self.spike_times["output"][self.spiking_output_neuron.index][0] == t else 0
