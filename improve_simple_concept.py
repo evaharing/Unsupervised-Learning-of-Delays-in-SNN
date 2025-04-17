@@ -264,7 +264,7 @@ class SNN:
         plt.xlim(0, time_steps + 10)
         plt.xlabel("Time Step in ms")
         plt.ylabel("Neurons")
-        plt.title("Spikes and PSP Over Time")
+        plt.title(f"Spikes and PSP Over Time in Iteration {iteration + 1}")
         plt.yticks(range(len(labels)), labels)
         plt.grid(axis="x", linestyle="--", alpha=0.7)
         plt.grid(axis="y", linestyle="--", alpha=0.7)
