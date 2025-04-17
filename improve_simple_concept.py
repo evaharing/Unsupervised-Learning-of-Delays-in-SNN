@@ -261,7 +261,7 @@ class SNN:
             labels.append(f"Output {i + 1}")
             neuron_index += 1
 
-        plt.xlim(0, time_steps + 10)
+        plt.xlim(0, time_steps)
         plt.xlabel("Time Step in ms")
         plt.ylabel("Neurons")
         plt.title(f"Spikes and PSP Over Time in Iteration {iteration + 1}")
@@ -285,7 +285,7 @@ class SNN:
         for i, potentials in self.output_membrane_potentials.items():
             plt.plot(range(time_steps), potentials, label=f"Output Neuron {i + 1}", drawstyle="steps-post")
 
-        plt.title("Membrane Potentials of Output Neurons Over Time")
+        plt.title(f"Membrane Potentials of Output Neurons Over Time, Iteration: {iteration + 1}")
         plt.xlabel("Time Step")
         plt.ylabel("Membrane Potential (u_k(t))")
         plt.legend(title="Output Neurons")
@@ -297,9 +297,10 @@ class SNN:
         for (i, j), weights in self.weights_over_time.items():
             plt.plot(weights, label=f"Synapse {i + 1}-{j + 1}", linestyle="-")
 
-        plt.title("Synaptic Weight Changes Over Training Runs")
-        plt.xlabel("Training Run")
+        plt.title("Synaptic Weight Changes Over Training Iterations")
+        plt.xlabel("Training Iterations")
         plt.ylabel("Weight Value")
+        # TODO remove legend?
         plt.legend(title="Synapse")
         plt.grid(True)
         plt.show()
@@ -309,9 +310,10 @@ class SNN:
         for (i, j), weights in self.delays_over_time.items():
             plt.plot(weights, label=f"Synapse {i + 1}-{j + 1}", linestyle="-")
 
-        plt.title("Synaptic Delay Changes Over Training Runs")
-        plt.xlabel("Training Run")
+        plt.title("Synaptic Delay Changes Over Training Iterations")
+        plt.xlabel("Training Iterations")
         plt.ylabel("Delay Value")
+        # TODO remove legend?
         plt.legend(title="Synapse")
         plt.grid(True)
         plt.show()
@@ -402,8 +404,8 @@ class SNN:
 
             #self._plot_spikes(time_steps)
             self._plot_spikes_and_psp(time_steps)
+            self._plot_output_membrane_potentials(time_steps)
 
-        #self._plot_output_membrane_potentials(time_steps)
         self._print_results()
         #self._print_spikes_and_psp()
 
