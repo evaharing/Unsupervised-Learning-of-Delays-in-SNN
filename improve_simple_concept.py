@@ -165,21 +165,6 @@ class SNN:
         # reset spiking output neuron
         self.spiking_output_neuron = None
 
-    def _update_input_spikes(self):
-        new_input_spikes = {i: [] for i in range(len(self.neurons["input"]))}
-
-        for synapse in self.spiking_output_neuron.synapses_to_prev_layer:
-            input_neuron = synapse.input_neuron
-            if len(self.spike_times["input"][input_neuron.index]) > 0:
-                # todo: do this for all spikes of an input neuron not only the last
-                last_spike = self.spike_times["input"][input_neuron.index][-1]
-                # todo: only add change of delay?
-                new_spike_time = last_spike + synapse.delay
-                new_input_spikes[input_neuron.index].append(new_spike_time)
-
-        print(f"New input spikes: {new_input_spikes}")
-        return new_input_spikes
-
     def _record_weights_and_delays(self):
         for i, output_neuron in enumerate(self.neurons["output"]):
             for j, synapse in enumerate(output_neuron.synapses_to_prev_layer):
@@ -409,9 +394,6 @@ class SNN:
         self._print_results()
         #self._print_spikes_and_psp()
 
-        # todo update input spikes?
-        # print(f"Old input spikes: {self.input_spikes}")
-        # self.input_spikes = self._update_input_spikes()
 
 
 if __name__ == "__main__":
