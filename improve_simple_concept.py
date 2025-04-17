@@ -406,6 +406,9 @@ if __name__ == "__main__":
         2: [40]
     }
 
+    # random input spikes
+    input_spikes = { i: [np.random.randint(0, 55)] for i in range(layers["input"]) }
+
     # fixed delays for synapses
     delays = [[10, 30, 17], [15, 15, 15]]
 
@@ -416,7 +419,7 @@ if __name__ == "__main__":
     # delays = [[40, 40, 40], [40, 40, 40]]
 
     # random delays for synapses
-    # delays = np.random.randint(5, 20, (layers["input"], layers["output"])).tolist()
+    delays = np.random.randint(0, 20, (layers["input"], layers["output"])).tolist()
 
     snn = SNN(layers, input_spikes, delays)
 
