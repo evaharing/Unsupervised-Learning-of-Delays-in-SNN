@@ -141,28 +141,28 @@ class SNN:
                     synapse.delay = 0
 
     def _reset(self, time_steps):
-        # Reset spike times
+        # reset spike times
         self.spike_times = {
             "input": [[] for _ in self.neurons["input"]],
             "output": [[] for _ in self.neurons["output"]]
         }
 
-        # Reset post-synaptic potentials
+        # reset post-synaptic potentials
         self.post_synaptic_potentials = {
             i: [] for i in range(len(self.neurons["input"]))
         }
 
-        # Reset output membrane potentials
+        # reset output membrane potentials
         self.output_membrane_potentials = {
             i: [] for i in range(len(self.neurons["output"]))
         }
 
-        # Reset spike probabilities
+        # reset spike probabilities
         self.spike_probabilities = {
             t: [] for t in range(time_steps)
         }
 
-        # Reset spiking output neuron
+        # reset spiking output neuron
         self.spiking_output_neuron = None
 
     def _update_input_spikes(self):
@@ -262,14 +262,14 @@ class SNN:
             neuron_index += 1
 
         plt.xlim(0, time_steps + 10)
-        plt.xlabel("Time Step")
+        plt.xlabel("Time Step in ms")
         plt.ylabel("Neurons")
         plt.title("Spikes and PSP Over Time")
         plt.yticks(range(len(labels)), labels)
         plt.grid(axis="x", linestyle="--", alpha=0.7)
         plt.grid(axis="y", linestyle="--", alpha=0.7)
 
-        # Add legend and show the plot
+        # legend
         plt.plot([], [], color="blue", linewidth=2, label="Input Spikes")
         plt.plot([], [], color="red", linewidth=2, label="Output Spikes")
         plt.plot([], [], color="green", linestyle="dashed", linewidth=2, label="PSP")
@@ -278,8 +278,8 @@ class SNN:
 
         plt.show()
 
+    # plot membrane potentials for each output neuron
     def _plot_output_membrane_potentials(self, time_steps):
-        # Plot the membrane potentials for each output neuron
         plt.figure(figsize=(12, 8))
 
         for i, potentials in self.output_membrane_potentials.items():
@@ -439,5 +439,5 @@ if __name__ == "__main__":
         print(f"\n=== Training Iteration {iteration + 1} ===")
         snn.run(simulation_time, t_star)
 
-    #snn.plot_weights()
-    #snn.plot_delays()
+    snn.plot_weights()
+    snn.plot_delays()
