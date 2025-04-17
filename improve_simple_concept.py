@@ -384,15 +384,16 @@ class SNN:
 
         self._record_weights_and_delays()
 
-        if (iteration + 1) % 10 == 0 and iteration < 100:
-            print(f"Iteration {iteration + 1}:")
+        first_interval = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+        medium_interval = [0, 5, 10, 20, 30, 50, 70, 100]
+        whole_interval = [0, 10, 20, 30, 40, 50, 100, 200, 500, 600]
 
-            #self._plot_spikes(time_steps)
+        if iteration in whole_interval:
+            # self._plot_spikes(time_steps)
             self._plot_spikes_and_psp(time_steps)
-            self._plot_output_membrane_potentials(time_steps)
-
-        self._print_results()
-        #self._print_spikes_and_psp()
+            #self._plot_output_membrane_potentials(time_steps)
+            #self._print_results()
+            # self._print_spikes_and_psp()
 
 
 
