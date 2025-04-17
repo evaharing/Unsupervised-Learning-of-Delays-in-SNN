@@ -249,7 +249,7 @@ class SNN:
         plt.xlim(0, time_steps)
         plt.xlabel("Time Step in ms")
         plt.ylabel("Neurons")
-        plt.title(f"Spikes and PSP Over Time in Iteration {iteration + 1}")
+        plt.title(f"Spikes and PSP Over Time in Iteration {iteration}")
         plt.yticks(range(len(labels)), labels)
         plt.grid(axis="x", linestyle="--", alpha=0.7)
         plt.grid(axis="y", linestyle="--", alpha=0.7)
@@ -270,7 +270,7 @@ class SNN:
         for i, potentials in self.output_membrane_potentials.items():
             plt.plot(range(time_steps), potentials, label=f"Output Neuron {i + 1}", drawstyle="steps-post")
 
-        plt.title(f"Membrane Potentials of Output Neurons Over Time, Iteration: {iteration + 1}")
+        plt.title(f"Membrane Potentials of Output Neurons Over Time, Iteration: {iteration}")
         plt.xlabel("Time Step")
         plt.ylabel("Membrane Potential (u_k(t))")
         plt.legend(title="Output Neurons")
@@ -412,17 +412,21 @@ if __name__ == "__main__":
     # no delays for input neurons
     # delays = [[0, 0, 0], [0, 0, 0]]
 
+    # large delays
+    # delays = [[40, 40, 40], [40, 40, 40]]
+
     # random delays for synapses
-    # delays = np.random.randint(5, 20, (len(output_neurons), len(input_neurons)))
+    # delays = np.random.randint(5, 20, (layers["input"], layers["output"])).tolist()
+
     snn = SNN(layers, input_spikes, delays)
 
     simulation_time = 80
     t_star = 60
 
-    training_iterations = 600
+    training_iterations = 700
     for iteration in range(training_iterations):
-        print(f"\n=== Training Iteration {iteration + 1} ===")
+        print(f"\n=== Training Iteration {iteration} ===")
         snn.run(simulation_time, t_star)
 
-    snn.plot_weights()
-    snn.plot_delays()
+    #snn.plot_weights()
+    #snn.plot_delays()
