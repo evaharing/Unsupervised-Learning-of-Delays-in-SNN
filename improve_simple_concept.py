@@ -385,14 +385,14 @@ class SNN:
         self._record_weights_and_delays()
 
         first_interval = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
-        medium_interval = [0, 5, 10, 20, 30, 50, 70, 100]
+        medium_interval = [0, 10, 30, 60, 100, 150, 200, 300, 400, 500]
         whole_interval = [0, 10, 20, 30, 40, 50, 100, 200, 500, 600]
 
-        if iteration in whole_interval:
+        if iteration in medium_interval:
             # self._plot_spikes(time_steps)
             self._plot_spikes_and_psp(time_steps)
             self._plot_output_membrane_potentials(time_steps)
-            self._print_results()
+            # self._print_results()
             # self._print_spikes_and_psp()
 
 
@@ -400,17 +400,14 @@ class SNN:
 if __name__ == "__main__":
     layers = {"input": 50, "output": 4}
 
-    input_spikes = {
-        0: [10],
-        1: [25],
-        2: [40]
-    }
+    # fixed input spikes
+    # input_spikes = { 0: [10], 1: [25], 2: [40] }
 
     # random input spikes
     input_spikes = { i: [np.random.randint(0, 55)] for i in range(layers["input"]) }
 
     # fixed delays for synapses
-    delays = [[10, 30, 17], [15, 15, 15]]
+    # delays = [[10, 30, 17], [15, 15, 15]]
 
     # no delays for input neurons
     # delays = [[0, 0, 0], [0, 0, 0]]
