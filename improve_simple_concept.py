@@ -391,14 +391,14 @@ class SNN:
         if iteration in whole_interval:
             # self._plot_spikes(time_steps)
             self._plot_spikes_and_psp(time_steps)
-            #self._plot_output_membrane_potentials(time_steps)
-            #self._print_results()
+            self._plot_output_membrane_potentials(time_steps)
+            self._print_results()
             # self._print_spikes_and_psp()
 
 
 
 if __name__ == "__main__":
-    layers = {"input": 3, "output": 2}
+    layers = {"input": 50, "output": 4}
 
     input_spikes = {
         0: [10],
@@ -426,10 +426,10 @@ if __name__ == "__main__":
     simulation_time = 80
     t_star = 60
 
-    training_iterations = 700
+    training_iterations = 400
     for iteration in range(training_iterations):
         print(f"\n=== Training Iteration {iteration} ===")
         snn.run(simulation_time, t_star)
 
-    #snn.plot_weights()
-    #snn.plot_delays()
+    snn.plot_weights()
+    snn.plot_delays()
