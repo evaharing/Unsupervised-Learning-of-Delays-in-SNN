@@ -94,7 +94,7 @@ class SNN:
         self.spike_times["output"][selected_neuron].append(t)
         self.spiking_output_neuron = self.neurons["output"][selected_neuron]
 
-    def _learn_weights(self, t, eta=0.01):
+    def _learn_weights(self, t, eta=0.05):
         output_spike = 1 if self.spike_times["output"][self.spiking_output_neuron.index][0] == t else 0
 
         constant = 10
