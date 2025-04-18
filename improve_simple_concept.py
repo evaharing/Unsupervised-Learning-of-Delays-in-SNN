@@ -380,7 +380,7 @@ class SNN:
                     self._learn_bias(t)
                     self._learn_delays(t)
 
-                self._print_results_at_time(t)
+                # self._print_results_at_time(t)
 
         self._record_weights_and_delays()
 
@@ -394,6 +394,9 @@ class SNN:
             self._plot_output_membrane_potentials(time_steps)
             # self._print_results()
             # self._print_spikes_and_psp()
+
+        if iteration == training_iterations - 1:
+            self._print_results_at_time(t_star)
 
 
 
