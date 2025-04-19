@@ -271,7 +271,7 @@ class SNN:
             plt.plot(range(time_steps), potentials, label=f"Output Neuron {i + 1}", drawstyle="steps-post")
 
         plt.title(f"Membrane Potentials of Output Neurons Over Time, Iteration: {iteration}")
-        plt.xlabel("Time Step")
+        plt.xlabel("Time Step in ms")
         plt.ylabel("Membrane Potential (u_k(t))")
         plt.legend(title="Output Neurons")
         plt.grid(True)
@@ -360,7 +360,9 @@ class SNN:
             print(f"\tneuron {i + 1}: {self.spike_times['output'][i]}")
 
 
-    def run(self, time_steps, t_star):
+    def run(self, time_steps, t_star, input_spike_pattern=None):
+        self.input_spikes = input_spike_pattern if input_spike_pattern is not None else self.input_spikes
+
         self._reset(time_steps)
 
         for t in range(time_steps):
@@ -401,35 +403,44 @@ class SNN:
 
 
 if __name__ == "__main__":
-    layers = {"input": 50, "output": 4}
+    num_patterns = 2
+    # final 50, output >= patterns
+    layers = {"input": 50, "output": num_patterns + 1}
+
+    # 10 random input patterns
+    patterns = [
+        {i: [np.random.randint(0, 55)] for i in range(layers["input"])}
+        for _ in range(num_patterns)
+    ]
 
     # fixed input spikes
-    # input_spikes = { 0: [10], 1: [25], 2: [40] }
+    # input_spikes = {0: [10], 1: [25], 2: [40]}
 
     # random input spikes
-    input_spikes = { i: [np.random.randint(0, 55)] for i in range(layers["input"]) }
+    # input_spikes = {i: [np.random.randint(0, 55)] for i in range(layers["input"])}
 
     # fixed delays for synapses
     # delays = [[10, 30, 17], [15, 15, 15]]
 
-    # no delays for input neurons
-    # delays = [[0, 0, 0], [0, 0, 0]]
-
-    # large delays
-    # delays = [[40, 40, 40], [40, 40, 40]]
-
     # random delays for synapses
     delays = np.random.randint(0, 20, (layers["input"], layers["output"])).tolist()
 
-    snn = SNN(layers, input_spikes, delays)
+    snn = SNN(layers, patterns[0], delays)
 
     simulation_time = 80
     t_star = 60
 
     training_iterations = 400
     for iteration in range(training_iterations):
-        print(f"\n=== Training Iteration {iteration} ===")
-        snn.run(simulation_time, t_star)
+        #print(f"\n=== Training Iteration {iteration} ===")
+
+        if len(patterns) == 1:
+            input_spike_pattern = patterns[0]
+        else:
+            pattern_index = np.random.randint(0, len(patterns) - 1)
+            input_spike_pattern = patterns[pattern_index]
+
+        snn.run(simulation_time, t_star, input_spike_pattern)
 
     snn.plot_weights()
     snn.plot_delays()
