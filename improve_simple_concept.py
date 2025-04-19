@@ -140,6 +140,25 @@ class SNN:
                     print("delay is negative")
                     synapse.delay = 0
 
+    def _add_jitter_to_input_spikes(self, original_spikes, t_star):
+        jittered_input_spikes = {}
+
+        for i in range(len(original_spikes)):
+            jittered_input_spikes[i] = []
+            for j in range(len(original_spikes[i])):
+                spike_time = original_spikes[i][j]
+
+                # small jitter
+                jittered = spike_time + np.random.randint(-1, 2)
+                # big jitter
+                # jittered = spike_time + np.random.randint(-5, 5 + 1)
+
+                # clip to range of 0 - 55
+                jittered = min(max(0, jittered), t_star - 5)
+                jittered_input_spikes[i].append(jittered)
+
+        return jittered_input_spikes
+
     def _reset(self, time_steps):
         # reset spike times
         self.spike_times = {
@@ -360,8 +379,18 @@ class SNN:
             print(f"\tneuron {i + 1}: {self.spike_times['output'][i]}")
 
 
-    def run(self, time_steps, t_star, input_spike_pattern=None):
-        self.input_spikes = input_spike_pattern if input_spike_pattern is not None else self.input_spikes
+    def run(self, time_steps, t_star, input_spike_pattern=None, jitter=False):
+        if input_spike_pattern is not None:
+            original_spikes = input_spike_pattern
+        else:
+            original_spikes = self.input_spikes
+
+        # add random jitter to input spikes
+        if jitter:
+            self.input_spikes = self._add_jitter_to_input_spikes(original_spikes, t_star)
+        else:
+            self.input_spikes = original_spikes
+
 
         self._reset(time_steps)
 
@@ -398,14 +427,15 @@ class SNN:
             # self._print_spikes_and_psp()
 
         if iteration == training_iterations - 1:
+            self._plot_spikes_and_psp(time_steps)
             self._print_results_at_time(t_star)
 
 
 
 if __name__ == "__main__":
-    num_patterns = 2
+    num_patterns = 1
     # final 50, output >= patterns
-    layers = {"input": 50, "output": num_patterns + 1}
+    layers = {"input": 3, "output": num_patterns + 1}
 
     # 10 random input patterns
     patterns = [
@@ -414,7 +444,8 @@ if __name__ == "__main__":
     ]
 
     # fixed input spikes
-    # input_spikes = {0: [10], 1: [25], 2: [40]}
+    input_spikes = {0: [10], 1: [25], 2: [40]}
+    patterns[0] = input_spikes
 
     # random input spikes
     # input_spikes = {i: [np.random.randint(0, 55)] for i in range(layers["input"])}
@@ -430,9 +461,9 @@ if __name__ == "__main__":
     simulation_time = 80
     t_star = 60
 
-    training_iterations = 400
+    training_iterations = 500
     for iteration in range(training_iterations):
-        #print(f"\n=== Training Iteration {iteration} ===")
+        print(f"\n=== Training Iteration {iteration} ===")
 
         if len(patterns) == 1:
             input_spike_pattern = patterns[0]
@@ -440,7 +471,7 @@ if __name__ == "__main__":
             pattern_index = np.random.randint(0, len(patterns) - 1)
             input_spike_pattern = patterns[pattern_index]
 
-        snn.run(simulation_time, t_star, input_spike_pattern)
+        snn.run(simulation_time, t_star, input_spike_pattern=input_spike_pattern, jitter=False)
 
     snn.plot_weights()
     snn.plot_delays()
