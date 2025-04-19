@@ -1,5 +1,6 @@
 import matplotlib.pyplot as plt
 import numpy as np
+import seaborn as sns
 
 
 class Synapse:
@@ -322,6 +323,28 @@ class SNN:
         plt.grid(True)
         plt.show()
 
+    def plot_spike_matrix(self, final_spike_probs):
+        patterns = sorted(final_spike_probs.keys())
+        matrix = np.array([final_spike_probs[i] for i in patterns])
+
+        # heatmap matirx
+        plt.figure(figsize=(8, 6))
+        ax = sns.heatmap(matrix, annot=True, fmt=".4f", cmap="Blues", cbar=True,
+                         xticklabels=[f"Output {i}" for i in range(matrix.shape[1])],
+                         yticklabels=[f"Pattern {i}" for i in patterns])
+
+        # lable colorbar
+        cbar = ax.collections[0].colorbar
+        cbar.set_label("Spike Probability", rotation=90, labelpad=15)
+
+        ax.invert_yaxis()
+
+        plt.title("Spike Probabilities of Output Neurons per Pattern")
+        plt.xlabel("Output Neuron")
+        plt.ylabel("Pattern")
+        plt.tight_layout()
+        plt.show()
+
     def _print_results_at_time(self, t):
         print(f"Results at time Step: {t}\n" + "=" * 30)
 
@@ -426,6 +449,7 @@ class SNN:
             # self._print_results()
             # self._print_spikes_and_psp()
 
+        # last iteration
         if iteration == training_iterations - 1:
             self._plot_spikes_and_psp(time_steps)
             self._print_results_at_time(t_star)
@@ -433,7 +457,7 @@ class SNN:
 
 
 if __name__ == "__main__":
-    num_patterns = 1
+    num_patterns = 2
     # final 50, output >= patterns
     layers = {"input": 3, "output": num_patterns + 1}
 
@@ -443,9 +467,12 @@ if __name__ == "__main__":
         for _ in range(num_patterns)
     ]
 
+    # TODO remove and use random patterns instead
     # fixed input spikes
     input_spikes = {0: [10], 1: [25], 2: [40]}
     patterns[0] = input_spikes
+    input_spikes2 = {0: [10], 1: [10], 2: [10]}
+    patterns[1] = input_spikes2
 
     # random input spikes
     # input_spikes = {i: [np.random.randint(0, 55)] for i in range(layers["input"])}
@@ -461,17 +488,45 @@ if __name__ == "__main__":
     simulation_time = 80
     t_star = 60
 
-    training_iterations = 500
+    training_iterations = 400
+
+    spike_probs_per_pattern = {i: [] for i in range(num_patterns)}
+
     for iteration in range(training_iterations):
         print(f"\n=== Training Iteration {iteration} ===")
 
+
+        # TODO use this later instead of fixed patterns
+        # select a random pattern
         if len(patterns) == 1:
-            input_spike_pattern = patterns[0]
+            pattern_index = 0
         else:
-            pattern_index = np.random.randint(0, len(patterns) - 1)
-            input_spike_pattern = patterns[pattern_index]
+            pattern_index = np.random.randint(0, num_patterns - 1)
+
+
+        # 2 fixed patterns switched
+        if iteration % 2 == 0:
+            pattern_index = 0
+
+        else:
+            pattern_index = 1
+
+        input_spike_pattern = patterns[pattern_index]
 
         snn.run(simulation_time, t_star, input_spike_pattern=input_spike_pattern, jitter=False)
 
-    snn.plot_weights()
-    snn.plot_delays()
+        # save final spike probabilities for each pattern
+        spike_probs_per_pattern[pattern_index].append(snn.spike_probabilities[t_star])
+
+    final_spike_probs = {
+        i: [round(p, 4) for p in probs[-1]]
+        for i, probs in spike_probs_per_pattern.items()
+    }
+    for i, probs in final_spike_probs.items():
+        print(f"Final Spike Probabilities for Pattern {i}: {probs}")
+
+    snn.plot_spike_matrix(final_spike_probs)
+
+    #snn.plot_weights()
+    #snn.plot_delays()
+
