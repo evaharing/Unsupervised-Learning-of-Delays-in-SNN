@@ -304,14 +304,16 @@ class SNN:
     def plot_weights(self):
         plt.figure(figsize=(12, 8))
         for (i, j), weights in self.weights_over_time.items():
-            plt.plot(weights, label=f"Synapse {i + 1}-{j + 1}", linestyle="-")
+            plt.plot(weights, label=f"weight_{i + 1}{j + 1}", linestyle="-")
 
-        plt.title("Synaptic Weight Changes Over Training Iterations")
+        plt.title("Synaptic Weight Changes over Training Iterations")
         plt.xlabel("Training Iterations")
         plt.ylabel("Weight Value")
-        # TODO remove legend?
-        plt.legend(title="Synapse")
+        # handle many synapses
+        if len(self.weights_over_time) < 10:
+            plt.legend(title="Weights")
         plt.grid(True)
+        plt.tight_layout()
         plt.show()
 
     def plot_weights_changes_of_neuron(self, neuron_index):
@@ -347,14 +349,17 @@ class SNN:
     def plot_delays(self):
         plt.figure(figsize=(12, 8))
         for (i, j), weights in self.delays_over_time.items():
-            plt.plot(weights, label=f"Synapse {i + 1}-{j + 1}", linestyle="-")
+            plt.plot(weights, label=f"delay_{i + 1}{j + 1}", linestyle="-")
 
-        plt.title("Synaptic Delay Changes Over Training Iterations")
+        plt.title("Synaptic Delay Changes over Training Iterations")
         plt.xlabel("Training Iterations")
         plt.ylabel("Delay Value")
-        # TODO remove legend?
-        plt.legend(title="Synapse")
+
+        # handle many synapses
+        if len(self.delays_over_time) < 10:
+            plt.legend(title="Delays")
         plt.grid(True)
+        plt.tight_layout()
         plt.show()
 
     def plot_spike_matrix(self, final_spike_probs):
@@ -573,8 +578,8 @@ if __name__ == "__main__":
     snn.plot_spike_matrix(final_spike_probs)
 
     snn.plot_weights()
-    for i in range(layers["output"]):
-        snn.plot_weights_changes_of_neuron(i)
+    #for i in range(layers["output"]):
+    #    snn.plot_weights_changes_of_neuron(i)
 
     snn.plot_delays()
 
