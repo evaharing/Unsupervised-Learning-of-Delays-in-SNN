@@ -270,7 +270,11 @@ class SNN:
         plt.xlabel("Time Step in ms")
         plt.ylabel("Neurons")
         plt.title(f"Spikes and PSP Over Time in Iteration {iteration}")
-        plt.yticks(range(len(labels)), labels)
+        # handle y-ticks for large number of neurons
+        if len(self.neurons["input"]) <= 10 and len(self.neurons["output"]) <= 3:
+            plt.yticks(range(len(labels)), labels)
+        else:
+            plt.yticks([])
         plt.grid(axis="x", linestyle="--", alpha=0.7)
         plt.grid(axis="y", linestyle="--", alpha=0.7)
 
