@@ -151,8 +151,10 @@ class SNN:
 
                 # small jitter
                 jittered = spike_time + np.random.randint(-1, 2)
+                # medium jitter
+                # jittered = spike_time + np.random.randint(-2.5, 3.5)
                 # big jitter
-                # jittered = spike_time + np.random.randint(-5, 5 + 1)
+                #jittered = spike_time + np.random.randint(-5, 5 + 1)
 
                 # clip to range of 0 - 55
                 jittered = min(max(0, jittered), t_star - 5)
@@ -505,18 +507,17 @@ class SNN:
 
 
 if __name__ == "__main__":
-    num_patterns = 10
-    # final 50, output >= patterns
-    layers = {"input": 50, "output": num_patterns + 1}
+    num_patterns = 2
+    # final should work with 50, output >= patterns
+    layers = {"input": 3, "output": num_patterns + 1}
 
-    # 10 random input patterns
+    # num_patterns random input patterns
     patterns = [
         {i: [np.random.randint(0, 55)] for i in range(layers["input"])}
         for _ in range(num_patterns)
     ]
 
-    # TODO remove and use random patterns instead
-    # fixed input spikes
+    # 2 fixed input spikes
     # input_spikes = {0: [10], 1: [25], 2: [40]}
     # patterns[0] = input_spikes
     # input_spikes2 = {0: [10], 1: [10], 2: [10]}
@@ -524,12 +525,6 @@ if __name__ == "__main__":
 
     for _ in range(num_patterns):
         print(patterns[_])
-
-    # random input spikes
-    # input_spikes = {i: [np.random.randint(0, 55)] for i in range(layers["input"])}
-
-    # fixed delays for synapses
-    # delays = [[10, 30, 17], [15, 15, 15]]
 
     # random delays for synapses
     delays = np.random.randint(0, 20, (layers["input"], layers["output"])).tolist()
@@ -539,33 +534,23 @@ if __name__ == "__main__":
     simulation_time = 80
     t_star = 60
 
-    training_iterations = 410
+    training_iterations = 700
 
     spike_probs_per_pattern = {i: [] for i in range(num_patterns)}
 
     for iteration in range(training_iterations):
         # print(f"\n=== Training Iteration {iteration} ===")
 
-
-        # TODO force all patterns to be trained
-        # TODO use this later instead of fixed patterns
+        # TODO force all patterns to be trained?
         # select a random pattern
         if len(patterns) == 1:
             pattern_index = 0
         else:
             pattern_index = np.random.randint(0, num_patterns)
 
-
-        # 2 fixed patterns switched
-        # if iteration % 2 == 0:
-        #     pattern_index = 0
-
-        # else:
-        #     pattern_index = 1
-
         input_spike_pattern = patterns[pattern_index]
 
-        snn.run(simulation_time, t_star, input_spike_pattern=input_spike_pattern, jitter=False)
+        snn.run(simulation_time, t_star, input_spike_pattern=input_spike_pattern, jitter=True)
 
         # save final spike probabilities for each pattern
         spike_probs_per_pattern[pattern_index].append(snn.spike_probabilities[t_star])
@@ -575,6 +560,7 @@ if __name__ == "__main__":
         for i, probs in spike_probs_per_pattern.items()
     }
 
+    # plots
     snn.plot_spike_matrix(final_spike_probs)
 
     snn.plot_weights()
