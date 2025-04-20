@@ -314,6 +314,36 @@ class SNN:
         plt.grid(True)
         plt.show()
 
+    def plot_weights_changes_of_neuron(self, neuron_index):
+        # synapses connected to the selected neuron
+        relevant_synapses = [(i, j) for (i, j) in self.weights_over_time if i == neuron_index]
+        num_synapses = len(relevant_synapses)
+
+        # handle empty synapses
+        if num_synapses == 0:
+            return
+
+        # subplots
+        fig, axes = plt.subplots(num_synapses, 1, figsize=(10, 4 * num_synapses), sharex=True)
+
+        # only one synapse
+        if num_synapses == 1:
+            axes = [axes]
+
+        for ax, (i, j) in zip(axes, relevant_synapses):
+            weights = self.weights_over_time[(i, j)]
+            ax.plot(weights, label=f"w_{i + 1}{j + 1}", color="tab:blue")
+            ax.set_title(f"Weight Change of w_{i + 1}{j + 1}")
+            ax.set_ylabel("Weight Value")
+            ax.grid(True)
+            ax.legend()
+
+        axes[-1].set_xlabel("Training Iterations")
+
+        fig.suptitle(f"Synaptic Weight Changes of Neuron {neuron_index + 1} over Training Iterations", fontsize=14)
+        plt.tight_layout()
+        plt.show()
+
     def plot_delays(self):
         plt.figure(figsize=(12, 8))
         for (i, j), weights in self.delays_over_time.items():
@@ -539,11 +569,12 @@ if __name__ == "__main__":
         i: [round(p, 4) for p in probs[-1]] if probs else []
         for i, probs in spike_probs_per_pattern.items()
     }
-    for i, probs in final_spike_probs.items():
-        print(f"Final Spike Probabilities for Pattern {i}: {probs}")
 
     snn.plot_spike_matrix(final_spike_probs)
 
-    #snn.plot_weights()
-    #snn.plot_delays()
+    snn.plot_weights()
+    for i in range(layers["output"]):
+        snn.plot_weights_changes_of_neuron(i)
+
+    snn.plot_delays()
 
