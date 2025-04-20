@@ -329,13 +329,21 @@ class SNN:
 
     def plot_spike_matrix(self, final_spike_probs):
         patterns = sorted(final_spike_probs.keys())
-        matrix = np.array([final_spike_probs[i] for i in patterns])
 
-        # heatmap matirx
+        num_output_neurons = len(self.neurons["output"])
+        # handle empty patterns
+        matrix = np.array([
+            final_spike_probs[i] if final_spike_probs[i] else [0.0] * num_output_neurons
+            for i in patterns
+        ])
+
+        # heatmap matrix
         plt.figure(figsize=(8, 6))
         ax = sns.heatmap(matrix, annot=True, fmt=".4f", cmap="Blues", cbar=True,
-                         xticklabels=[f"Output {i}" for i in range(matrix.shape[1])],
-                         yticklabels=[f"Pattern {i}" for i in patterns])
+                         xticklabels=[f"{i + 1}" for i in range(matrix.shape[1])],
+                         yticklabels=[f"{i + 1}" for i in patterns],
+                         linewidths=0.5, linecolor="black", annot_kws={"fontsize": 8})
+
 
         # lable colorbar
         cbar = ax.collections[0].colorbar
@@ -445,11 +453,12 @@ class SNN:
         first_interval = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
         medium_interval = [0, 10, 30, 60, 100, 150, 200, 300, 400, 500]
         whole_interval = [0, 10, 20, 30, 40, 50, 100, 200, 500, 600]
+        switching_interval = [0, 1, 10, 11, 50, 51, 100, 101, 200, 201, 300, 301, 400, 401, 500, 501]
 
-        if iteration in medium_interval:
+        if iteration in switching_interval:
             # self._plot_spikes(time_steps)
             self._plot_spikes_and_psp(time_steps)
-            self._plot_output_membrane_potentials(time_steps)
+            # self._plot_output_membrane_potentials(time_steps)
             # self._print_results()
             # self._print_spikes_and_psp()
 
@@ -461,9 +470,9 @@ class SNN:
 
 
 if __name__ == "__main__":
-    num_patterns = 2
+    num_patterns = 10
     # final 50, output >= patterns
-    layers = {"input": 3, "output": num_patterns + 1}
+    layers = {"input": 50, "output": num_patterns + 1}
 
     # 10 random input patterns
     patterns = [
@@ -473,10 +482,13 @@ if __name__ == "__main__":
 
     # TODO remove and use random patterns instead
     # fixed input spikes
-    input_spikes = {0: [10], 1: [25], 2: [40]}
-    patterns[0] = input_spikes
-    input_spikes2 = {0: [10], 1: [10], 2: [10]}
-    patterns[1] = input_spikes2
+    # input_spikes = {0: [10], 1: [25], 2: [40]}
+    # patterns[0] = input_spikes
+    # input_spikes2 = {0: [10], 1: [10], 2: [10]}
+    # patterns[1] = input_spikes2
+
+    for _ in range(num_patterns):
+        print(patterns[_])
 
     # random input spikes
     # input_spikes = {i: [np.random.randint(0, 55)] for i in range(layers["input"])}
@@ -492,28 +504,29 @@ if __name__ == "__main__":
     simulation_time = 80
     t_star = 60
 
-    training_iterations = 400
+    training_iterations = 410
 
     spike_probs_per_pattern = {i: [] for i in range(num_patterns)}
 
     for iteration in range(training_iterations):
-        print(f"\n=== Training Iteration {iteration} ===")
+        # print(f"\n=== Training Iteration {iteration} ===")
 
 
+        # TODO force all patterns to be trained
         # TODO use this later instead of fixed patterns
         # select a random pattern
         if len(patterns) == 1:
             pattern_index = 0
         else:
-            pattern_index = np.random.randint(0, num_patterns - 1)
+            pattern_index = np.random.randint(0, num_patterns)
 
 
         # 2 fixed patterns switched
-        if iteration % 2 == 0:
-            pattern_index = 0
+        # if iteration % 2 == 0:
+        #     pattern_index = 0
 
-        else:
-            pattern_index = 1
+        # else:
+        #     pattern_index = 1
 
         input_spike_pattern = patterns[pattern_index]
 
@@ -523,7 +536,7 @@ if __name__ == "__main__":
         spike_probs_per_pattern[pattern_index].append(snn.spike_probabilities[t_star])
 
     final_spike_probs = {
-        i: [round(p, 4) for p in probs[-1]]
+        i: [round(p, 4) for p in probs[-1]] if probs else []
         for i, probs in spike_probs_per_pattern.items()
     }
     for i, probs in final_spike_probs.items():
