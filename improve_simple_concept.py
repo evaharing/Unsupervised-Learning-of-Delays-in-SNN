@@ -141,7 +141,7 @@ class SNN:
                     print("delay is negative")
                     synapse.delay = 0
 
-    def _add_jitter_to_input_spikes(self, original_spikes, t_star):
+    def _add_jitter_to_input_spikes(self, original_spikes, jitter, t_star):
         jittered_input_spikes = {}
 
         for i in range(len(original_spikes)):
@@ -149,12 +149,17 @@ class SNN:
             for j in range(len(original_spikes[i])):
                 spike_time = original_spikes[i][j]
 
-                # small jitter
-                jittered = spike_time + np.random.randint(-1, 2)
-                # medium jitter
-                # jittered = spike_time + np.random.randint(-2.5, 3.5)
-                # big jitter
-                #jittered = spike_time + np.random.randint(-5, 5 + 1)
+                if jitter == "small":
+                    jittered = spike_time + np.random.uniform(-1.0, 2.0)
+                elif jitter == "medium":
+                    jittered = spike_time + np.random.uniform(-2.5, 3.5)
+                elif jitter == "large":
+                    jittered = spike_time + np.random.uniform(-5, 5 + 1)
+                else:
+                    jittered = spike_time
+
+                # round to integer
+                jittered = int(jittered)
 
                 # clip to range of 0 - 55
                 jittered = min(max(0, jittered), t_star - 5)
@@ -451,7 +456,7 @@ class SNN:
             print(f"\tneuron {i + 1}: {self.spike_times['output'][i]}")
 
 
-    def run(self, time_steps, t_star, input_spike_pattern=None, jitter=False):
+    def run(self, time_steps, t_star, input_spike_pattern=None, jitter=None):
         if input_spike_pattern is not None:
             original_spikes = input_spike_pattern
         else:
@@ -459,7 +464,7 @@ class SNN:
 
         # add random jitter to input spikes
         if jitter:
-            self.input_spikes = self._add_jitter_to_input_spikes(original_spikes, t_star)
+            self.input_spikes = self._add_jitter_to_input_spikes(original_spikes, jitter, t_star)
         else:
             self.input_spikes = original_spikes
 
@@ -500,7 +505,7 @@ class SNN:
             # self._print_spikes_and_psp()
 
         # last iteration
-        if iteration == training_iterations - 1:
+        if iteration == training_iterations - 1 or iteration == training_iterations - 2:
             self._plot_spikes_and_psp(time_steps)
             self._print_results_at_time(t_star)
 
@@ -550,7 +555,7 @@ if __name__ == "__main__":
 
         input_spike_pattern = patterns[pattern_index]
 
-        snn.run(simulation_time, t_star, input_spike_pattern=input_spike_pattern, jitter=True)
+        snn.run(simulation_time, t_star, input_spike_pattern=input_spike_pattern, jitter="medium")
 
         # save final spike probabilities for each pattern
         spike_probs_per_pattern[pattern_index].append(snn.spike_probabilities[t_star])
