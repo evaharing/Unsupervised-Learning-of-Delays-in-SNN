@@ -457,6 +457,7 @@ class SNN:
 
 
     def run(self, time_steps, t_star, input_spike_pattern=None, jitter=None):
+        # input spike pattern per iteration
         if input_spike_pattern is not None:
             original_spikes = input_spike_pattern
         else:
