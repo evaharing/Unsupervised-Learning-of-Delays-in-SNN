@@ -528,6 +528,7 @@ if __name__ == "__main__":
     # input_spikes2 = {0: [10], 1: [10], 2: [10]}
     # patterns[1] = input_spikes2
 
+    print("Input Patterns:")
     for _ in range(num_patterns):
         print(patterns[_])
 
@@ -555,7 +556,7 @@ if __name__ == "__main__":
 
         input_spike_pattern = patterns[pattern_index]
 
-        snn.run(simulation_time, t_star, input_spike_pattern=input_spike_pattern, jitter="medium")
+        snn.run(simulation_time, t_star, input_spike_pattern=input_spike_pattern, jitter=None)
 
         # save final spike probabilities for each pattern
         spike_probs_per_pattern[pattern_index].append(snn.spike_probabilities[t_star])
@@ -571,6 +572,10 @@ if __name__ == "__main__":
     snn.plot_weights()
     #for i in range(layers["output"]):
     #    snn.plot_weights_changes_of_neuron(i)
+
+    # weights changes of first two neurons
+    snn.plot_weights_changes_of_neuron(0)
+    snn.plot_weights_changes_of_neuron(1)
 
     snn.plot_delays()
 
