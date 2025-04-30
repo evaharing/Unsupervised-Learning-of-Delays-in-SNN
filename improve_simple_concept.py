@@ -198,6 +198,25 @@ class SNN:
                 self.weights_over_time[(i, j)].append(synapse.weight)
                 self.delays_over_time[(i, j)].append(synapse.delay)
 
+    def calc_average_neuron_entropy(self, spike_probs, num_output_neurons):
+        print("Average Neuron Entropy:")
+        entropy_sum = 0
+
+        for i, probs in spike_probs.items():
+            print(f"pattern {i + 1}: {probs}")
+
+            # sum all probabilities
+            for prob in probs:
+                # TODO handle 0 probs
+                if prob > 0:
+                    entropy_sum += (prob * np.log(prob))
+
+        avg_neuron_entropy = - (entropy_sum / num_output_neurons)
+        print(f"Average Neuron Entropy: {avg_neuron_entropy:.4f}")
+
+    def calc_average_pattern_entropy(self, spike_probs, num_output_neurons):
+        pass
+
     def _plot_spikes(self, time_steps):
         plt.figure(figsize=(12, 6))
         colors = {"input": "blue", "output": "red"}
@@ -548,7 +567,6 @@ if __name__ == "__main__":
     for iteration in range(training_iterations):
         # print(f"\n=== Training Iteration {iteration} ===")
 
-        # TODO force all patterns to be trained?
         # select a random pattern
         if len(patterns) == 1:
             pattern_index = 0
@@ -566,6 +584,15 @@ if __name__ == "__main__":
         i: [round(p, 4) for p in probs[-1]] if probs else []
         for i, probs in spike_probs_per_pattern.items()
     }
+
+    # print("Final Spike Probabilities:")
+    # for i, probs in final_spike_probs.items():
+    #     print(f"Pattern {i + 1}: {probs}")
+
+    # average neuron entropy
+    # snn.calc_average_neuron_entropy(final_spike_probs, layers["output"])
+    # average pattern entropy
+    # snn.calc_average_pattern_entropy(final_spike_probs, layers["output"])
 
     # plots
     snn.plot_spike_matrix(final_spike_probs)
