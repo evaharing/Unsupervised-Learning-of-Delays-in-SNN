@@ -202,20 +202,27 @@ class SNN:
                 self.delays_over_time[(i, j)].append(synapse.delay)
 
     def calc_average_neuron_entropy(self, spike_probs, num_output_neurons):
-        print("Average Neuron Entropy:")
         entropy_sum = 0
+        num_patterns = len(spike_probs)
 
         for i, probs in spike_probs.items():
-            print(f"pattern {i + 1}: {probs}")
+            for j, prob in enumerate(probs):
+                # avoid division by zero
+                if sum(probs) == 0:
+                    p_norm = 1 / num_patterns
+                else:
+                    p_norm = prob / sum(probs)
 
-            # sum all probabilities
-            for prob in probs:
-                # TODO handle 0 probs
-                if prob > 0:
-                    entropy_sum += (prob * np.log(prob))
+                if prob == 0:
+                    entropy_term = 0
+                else:
+                    entropy_term = p_norm * np.log(p_norm)
+
+                entropy_sum += entropy_term
 
         avg_neuron_entropy = - (entropy_sum / num_output_neurons)
-        print(f"Average Neuron Entropy: {avg_neuron_entropy:.4f}")
+        print(f"Average Neuron Entropy: {avg_neuron_entropy:.3f}")
+        print(f"Min (Best) = 0 and Max (Worst) = {np.log(num_patterns):.3f}")
 
     def calc_average_pattern_entropy(self, spike_probs, num_output_neurons):
         pass
@@ -554,10 +561,10 @@ class SNN:
 
 
 if __name__ == "__main__":
-    num_patterns = 10
+    num_patterns = 5
     # final should work with 50, output >= patterns
     #layers = {"input": 50, "output": 40}
-    layers = {"input": 50, "output": 40}
+    layers = {"input": 50, "output": 12}
 
     # spacially distributed input spikes
     include_silent_patterns = True
@@ -608,7 +615,8 @@ if __name__ == "__main__":
     t_star = 60
 
     # TODO: long training iterations (10000) for many output neurons
-    training_iterations = 150000
+    training_iterations = 1000
+    # training_iterations = 50000 (should be enough for 10 patterns, 50 input neurons, 40 output neurons)
 
     spike_probs_per_pattern = {i: [] for i in range(num_patterns)}
 
@@ -638,7 +646,7 @@ if __name__ == "__main__":
     #     print(f"Pattern {i + 1}: {probs}")
 
     # average neuron entropy
-    # snn.calc_average_neuron_entropy(final_spike_probs, layers["output"])
+    snn.calc_average_neuron_entropy(final_spike_probs, layers["output"])
     # average pattern entropy
     # snn.calc_average_pattern_entropy(final_spike_probs, layers["output"])
 
