@@ -536,16 +536,39 @@ class SNN:
 
 
 if __name__ == "__main__":
-    num_patterns = 2
+    num_patterns = 5
     # final should work with 50, output >= patterns
     #layers = {"input": 50, "output": 40}
-    layers = {"input": 3, "output": 3}
+    layers = {"input": 50, "output": 7}
 
-    # num_patterns random input patterns
-    patterns = [
-        {i: [np.random.randint(0, 55)] for i in range(layers["input"])}
-        for _ in range(num_patterns)
-    ]
+    include_silent_patterns = True
+
+    patterns = []
+    for _ in range(num_patterns):
+        pattern = {}
+
+        if include_silent_patterns:
+            neuron_ids = list(range(layers["input"]))
+            np.random.shuffle(neuron_ids)
+
+            # half of the neurons are spiking, half are silent
+            spiking_neurons = neuron_ids[:layers["input"] // 2]
+            silent_neurons = neuron_ids[layers["input"] // 2:]
+
+            for i in range(layers["input"]):
+                if i in spiking_neurons:
+                    # random input spike
+                    pattern[i] = [np.random.randint(0, 55)]
+                else:
+                    # no input spike
+                    pattern[i] = []
+        else:
+            # all random input spikes
+            for i in range(layers["input"]):
+                pattern[i] = [np.random.randint(0, 55)]
+
+        patterns.append(pattern)
+
 
     # 2 fixed input spikes
     # input_spikes = {0: [10], 1: [25], 2: [40]}
