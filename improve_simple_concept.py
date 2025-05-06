@@ -60,7 +60,7 @@ class SNN:
             for j, input_neuron in enumerate(input_neurons):
                 delay = delays[i][j] if i < len(delays) and j < len(delays[i]) else 0
                 self.delays_over_time[(i, j)] = [delay]
-                # TODO random weights range 0.05 - 0.15
+                # random weights
                 weight = np.random.uniform(0.05, 0.15)
                 # fixed weight
                 # weight = 0.1
@@ -393,31 +393,49 @@ class SNN:
 
     def plot_spike_matrix(self, final_spike_probs):
         patterns = sorted(final_spike_probs.keys())
-
         num_output_neurons = len(self.neurons["output"])
+
         # handle empty patterns
         matrix = np.array([
-            final_spike_probs[i] if final_spike_probs[i] else [0.0] * num_output_neurons
+            final_spike_probs.get(i, [0.0] * num_output_neurons)
             for i in patterns
         ])
 
-        # heatmap matrix
-        plt.figure(figsize=(8, 6))
-        ax = sns.heatmap(matrix, annot=True, fmt=".4f", cmap="Blues", cbar=True,
-                         xticklabels=[f"{i + 1}" for i in range(matrix.shape[1])],
-                         yticklabels=[f"{i + 1}" for i in patterns],
-                         linewidths=0.5, linecolor="black", annot_kws={"fontsize": 8})
+        # dynamic figure sizing
+        cell_width = 0.4
+        cell_height = 0.4
+        fig_width = max(8, cell_width * num_output_neurons)
+        fig_height = max(6, cell_height * len(patterns))
 
+        # dynamic font size
+        base_font = 10
+        max_dim = max(num_output_neurons, len(patterns))
+        font_size = max(6, min(base_font, 120 // max_dim))  # Scales down with size
 
-        # lable colorbar
+        plt.figure(figsize=(fig_width, fig_height))
+
+        ax = sns.heatmap(
+            matrix,
+            annot=True,
+            fmt=".3f",
+            cmap="Blues",
+            cbar=True,
+            xticklabels=[str(i + 1) for i in range(matrix.shape[1])],
+            yticklabels=[str(i + 1) for i in patterns],
+            linewidths=0.3,
+            linecolor="gray",
+            annot_kws={"fontsize": font_size}
+        )
+
+        plt.yticks(fontsize=font_size)
+
         cbar = ax.collections[0].colorbar
-        cbar.set_label("Spike Probability", rotation=90, labelpad=15)
+        cbar.set_label("Spike Probability", rotation=90, labelpad=15, fontsize=font_size)
 
         ax.invert_yaxis()
-
-        plt.title("Spike Probabilities of Output Neurons per Pattern")
-        plt.xlabel("Output Neuron")
-        plt.ylabel("Pattern")
+        plt.title("Spike Probabilities of Output Neurons per Pattern", fontsize=font_size + 2)
+        plt.xlabel("Output Neuron", fontsize=font_size)
+        plt.ylabel("Pattern", fontsize=font_size)
         plt.tight_layout()
         plt.show()
 
@@ -536,11 +554,12 @@ class SNN:
 
 
 if __name__ == "__main__":
-    num_patterns = 5
+    num_patterns = 10
     # final should work with 50, output >= patterns
     #layers = {"input": 50, "output": 40}
-    layers = {"input": 50, "output": 7}
+    layers = {"input": 50, "output": 40}
 
+    # spacially distributed input spikes
     include_silent_patterns = True
 
     patterns = []
@@ -589,7 +608,7 @@ if __name__ == "__main__":
     t_star = 60
 
     # TODO: long training iterations (10000) for many output neurons
-    training_iterations = 1500
+    training_iterations = 150000
 
     spike_probs_per_pattern = {i: [] for i in range(num_patterns)}
 
