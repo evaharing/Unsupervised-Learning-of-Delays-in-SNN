@@ -399,7 +399,7 @@ class SNN:
         plt.show()
 
     def plot_spike_matrix(self, final_spike_probs):
-        patterns = sorted(final_spike_probs.keys())
+        patterns = list(final_spike_probs.keys())
         num_output_neurons = len(self.neurons["output"])
 
         # handle empty patterns
