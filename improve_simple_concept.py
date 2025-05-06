@@ -60,7 +60,10 @@ class SNN:
             for j, input_neuron in enumerate(input_neurons):
                 delay = delays[i][j] if i < len(delays) and j < len(delays[i]) else 0
                 self.delays_over_time[(i, j)] = [delay]
-                weight = 0.1
+                # TODO random weights range 0.05 - 0.15
+                weight = np.random.uniform(0.05, 0.15)
+                # fixed weight
+                # weight = 0.1
                 self.weights_over_time[(i, j)] = [weight]
                 synapse = Synapse(input_neuron, output_neuron, weight, delay)
 
@@ -95,7 +98,7 @@ class SNN:
         self.spike_times["output"][selected_neuron].append(t)
         self.spiking_output_neuron = self.neurons["output"][selected_neuron]
 
-    def _learn_weights(self, t, eta=0.05):
+    def _learn_weights(self, t, eta=0.001):
         output_spike = 1 if self.spike_times["output"][self.spiking_output_neuron.index][0] == t else 0
 
         constant = 10
@@ -154,7 +157,7 @@ class SNN:
                 elif jitter == "medium":
                     jittered = spike_time + np.random.uniform(-2.5, 3.5)
                 elif jitter == "large":
-                    jittered = spike_time + np.random.uniform(-5, 5 + 1)
+                    jittered = spike_time + np.random.uniform(-4, 4 + 1)
                 else:
                     jittered = spike_time
 
@@ -505,7 +508,8 @@ class SNN:
 
                 if self.spiking_output_neuron is not None:
                     self._learn_weights(t)
-                    self._learn_bias(t)
+                    # TODO leave out/in bias learning?
+                    # self._learn_bias(t)
                     self._learn_delays(t)
 
                 # self._print_results_at_time(t)
@@ -524,7 +528,7 @@ class SNN:
             # self._print_results()
             # self._print_spikes_and_psp()
 
-        # last iteration
+        # TODO: plot last iterations of each pattern
         if iteration == training_iterations - 1 or iteration == training_iterations - 2:
             self._plot_spikes_and_psp(time_steps)
             self._print_results_at_time(t_star)
@@ -534,7 +538,8 @@ class SNN:
 if __name__ == "__main__":
     num_patterns = 2
     # final should work with 50, output >= patterns
-    layers = {"input": 3, "output": num_patterns + 1}
+    #layers = {"input": 50, "output": 40}
+    layers = {"input": 3, "output": 3}
 
     # num_patterns random input patterns
     patterns = [
@@ -560,7 +565,8 @@ if __name__ == "__main__":
     simulation_time = 80
     t_star = 60
 
-    training_iterations = 700
+    # TODO: long training iterations (10000) for many output neurons
+    training_iterations = 1500
 
     spike_probs_per_pattern = {i: [] for i in range(num_patterns)}
 
@@ -602,8 +608,8 @@ if __name__ == "__main__":
     #    snn.plot_weights_changes_of_neuron(i)
 
     # weights changes of first two neurons
-    snn.plot_weights_changes_of_neuron(0)
-    snn.plot_weights_changes_of_neuron(1)
+    #snn.plot_weights_changes_of_neuron(0)
+    #snn.plot_weights_changes_of_neuron(1)
 
     snn.plot_delays()
 
