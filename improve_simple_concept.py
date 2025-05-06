@@ -201,31 +201,77 @@ class SNN:
                 self.weights_over_time[(i, j)].append(synapse.weight)
                 self.delays_over_time[(i, j)].append(synapse.delay)
 
-    def calc_average_neuron_entropy(self, spike_probs, num_output_neurons):
+    def calc_average_neuron_entropy(self, spike_probs):
+        # test matrix
+        # test_probs = [[1, 0, 0], [0, 1, 0], [0, 0, 1]] # --> Best case
+        # test_probs = [[0.5, 0.5, 0.5], [0.5, 0.5, 0.5], [0.5, 0.5, 0.5]] # --> Worst case
+        # prob_matrix = np.array(test_probs)
+
+        prob_matrix = np.array(list(spike_probs.values()))
+        num_patterns = prob_matrix.shape[0] # M
+        num_output_neurons = prob_matrix.shape[1] # K
+
+        # normalize the matrix
+        norm_matrix = prob_matrix.copy()
+        plogp = np.zeros((num_patterns, num_output_neurons))
+
         entropy_sum = 0
-        num_patterns = len(spike_probs)
-
-        for i, probs in spike_probs.items():
-            for j, prob in enumerate(probs):
-                # avoid division by zero
-                if sum(probs) == 0:
-                    p_norm = 1 / num_patterns
+        for i in range(num_patterns):
+            plogp_sum = 0
+            for j in range(num_output_neurons):
+                if np.sum(prob_matrix[i]) == 0:
+                    norm_matrix[i][j] = 1 / num_patterns
                 else:
-                    p_norm = prob / sum(probs)
+                    norm_matrix[i][j] = prob_matrix[i][j] / np.sum(prob_matrix[i])
 
-                if prob == 0:
-                    entropy_term = 0
+                if prob_matrix[i][j] == 0:
+                    plogp[i][j] = 0
                 else:
-                    entropy_term = p_norm * np.log(p_norm)
+                    plogp[i][j] = norm_matrix[i][j] * np.log(norm_matrix[i][j])
 
-                entropy_sum += entropy_term
+                plogp_sum += plogp[i][j]
+            entropy_sum += plogp_sum
 
-        avg_neuron_entropy = - (entropy_sum / num_output_neurons)
-        print(f"Average Neuron Entropy: {avg_neuron_entropy:.3f}")
+        # calculate the average neuron entropy
+        Hnrn = - entropy_sum / num_output_neurons
+        print(f"Average Neuron Entropy: {Hnrn:.3f}")
         print(f"Min (Best) = 0 and Max (Worst) = {np.log(num_patterns):.3f}")
 
-    def calc_average_pattern_entropy(self, spike_probs, num_output_neurons):
-        pass
+    def calc_average_pattern_entropy(self, spike_probs):
+        # test matrix
+        # test_probs = [[1, 0, 0], [0, 1, 0], [0, 0, 1]] # --> Best case
+        # test_probs = [[0.5, 0.5, 0.5], [0.5, 0.5, 0.5], [0.5, 0.5, 0.5]] # --> Worst case
+        # prob_matrix = np.array(test_probs)
+
+        prob_matrix = np.array(list(spike_probs.values()))
+        num_patterns = prob_matrix.shape[0]  # M
+        num_output_neurons = prob_matrix.shape[1]  # K
+
+        # normalize the matrix
+        norm_matrix = prob_matrix.copy()
+        plogp = np.zeros((num_patterns, num_output_neurons))
+
+        entropy_sum = 0
+        for i in range(num_patterns):
+            plogp_sum = 0
+            for j in range(num_output_neurons):
+                if np.sum(prob_matrix[i]) == 0:
+                    norm_matrix[i][j] = 1 / num_patterns
+                else:
+                    norm_matrix[i][j] = prob_matrix[i][j] / np.sum(prob_matrix[i])
+
+                if prob_matrix[i][j] == 0:
+                    plogp[i][j] = 0
+                else:
+                    plogp[i][j] = norm_matrix[i][j] * np.log(norm_matrix[i][j])
+
+                plogp_sum += plogp[i][j]
+            entropy_sum += plogp_sum
+
+        # calculate the average pattern entropy
+        Hpat = - entropy_sum / num_patterns
+        print(f"Average Pattern Entropy: {Hpat:.3f}")
+        print(f"Min (Best) = 0 and Max (Worst) = {np.log(num_output_neurons):.3f}")
 
     def _plot_spikes(self, time_steps):
         plt.figure(figsize=(12, 6))
@@ -411,13 +457,13 @@ class SNN:
         # dynamic figure sizing
         cell_width = 0.4
         cell_height = 0.4
-        fig_width = max(8, cell_width * num_output_neurons)
-        fig_height = max(6, cell_height * len(patterns))
+        fig_width = max(8, int(cell_width * num_output_neurons))
+        fig_height = max(6, int(cell_height * len(patterns)))
 
         # dynamic font size
         base_font = 10
         max_dim = max(num_output_neurons, len(patterns))
-        font_size = max(6, min(base_font, 120 // max_dim))  # Scales down with size
+        font_size = max(6, min(base_font, 120 // max_dim))
 
         plt.figure(figsize=(fig_width, fig_height))
 
@@ -561,10 +607,10 @@ class SNN:
 
 
 if __name__ == "__main__":
-    num_patterns = 5
+    num_patterns = 10
     # final should work with 50, output >= patterns
     #layers = {"input": 50, "output": 40}
-    layers = {"input": 50, "output": 12}
+    layers = {"input": 50, "output": 30}
 
     # spacially distributed input spikes
     include_silent_patterns = True
@@ -615,7 +661,7 @@ if __name__ == "__main__":
     t_star = 60
 
     # TODO: long training iterations (10000) for many output neurons
-    training_iterations = 1000
+    training_iterations = 5000
     # training_iterations = 50000 (should be enough for 10 patterns, 50 input neurons, 40 output neurons)
 
     spike_probs_per_pattern = {i: [] for i in range(num_patterns)}
@@ -637,7 +683,7 @@ if __name__ == "__main__":
         spike_probs_per_pattern[pattern_index].append(snn.spike_probabilities[t_star])
 
     final_spike_probs = {
-        i: [round(p, 4) for p in probs[-1]] if probs else []
+        i: [round(p, 3) for p in probs[-1]] if probs else []
         for i, probs in spike_probs_per_pattern.items()
     }
 
@@ -645,10 +691,9 @@ if __name__ == "__main__":
     # for i, probs in final_spike_probs.items():
     #     print(f"Pattern {i + 1}: {probs}")
 
-    # average neuron entropy
-    snn.calc_average_neuron_entropy(final_spike_probs, layers["output"])
-    # average pattern entropy
-    # snn.calc_average_pattern_entropy(final_spike_probs, layers["output"])
+    # average entropy
+    snn.calc_average_neuron_entropy(final_spike_probs)
+    snn.calc_average_pattern_entropy(final_spike_probs)
 
     # plots
     snn.plot_spike_matrix(final_spike_probs)
