@@ -202,74 +202,63 @@ class SNN:
                 self.delays_over_time[(i, j)].append(synapse.delay)
 
     def calc_average_neuron_entropy(self, spike_probs):
-        # test matrix
-        # test_probs = [[1, 0, 0], [0, 1, 0], [0, 0, 1]] # --> Best case
-        # test_probs = [[0.5, 0.5, 0.5], [0.5, 0.5, 0.5], [0.5, 0.5, 0.5]] # --> Worst case
-        # prob_matrix = np.array(test_probs)
+        probs = np.array(list(spike_probs.values()), dtype=float)
+        num_patterns, num_output_neurons = probs.shape  # M patterns, K neurons
 
-        prob_matrix = np.array(list(spike_probs.values()))
-        num_patterns = prob_matrix.shape[0] # M
-        num_output_neurons = prob_matrix.shape[1] # K
+        norm_probs = np.zeros((num_patterns, num_output_neurons))
+        p_log_p = np.zeros((num_patterns, num_output_neurons))
 
-        # normalize the matrix
-        norm_matrix = prob_matrix.copy()
-        plogp = np.zeros((num_patterns, num_output_neurons))
+        # normalize over neurons (columns)
+        for j in range(num_output_neurons):
+            col_sum = np.sum(probs[:, j])
+            if col_sum == 0:
+                norm_probs[:, j] = 1 / num_patterns
+            else:
+                norm_probs[:, j] = probs[:, j] / col_sum
 
+            if np.sum(norm_probs[:, j]) != 1:
+                print(f"Error: Column {j} does not sum to 1")
+
+        # entropy for each neuron
         entropy_sum = 0
-        for i in range(num_patterns):
-            plogp_sum = 0
-            for j in range(num_output_neurons):
-                if np.sum(prob_matrix[i]) == 0:
-                    norm_matrix[i][j] = 1 / num_patterns
+        for j in range(num_output_neurons):
+            p_log_p_sum = 0
+            for i in range(num_patterns):
+                p_norm = norm_probs[i][j]
+                if p_norm != 0:
+                    p_log_p[i][j] = p_norm * np.log(p_norm)
                 else:
-                    norm_matrix[i][j] = prob_matrix[i][j] / np.sum(prob_matrix[i])
+                    p_log_p[i][j] = 0
+                p_log_p_sum += p_log_p[i][j]
 
-                if prob_matrix[i][j] == 0:
-                    plogp[i][j] = 0
-                else:
-                    plogp[i][j] = norm_matrix[i][j] * np.log(norm_matrix[i][j])
+            entropy_sum += p_log_p_sum
 
-                plogp_sum += plogp[i][j]
-            entropy_sum += plogp_sum
-
-        # calculate the average neuron entropy
-        Hnrn = - entropy_sum / num_output_neurons
+        # average neuron entropy
+        Hnrn = abs(- entropy_sum / num_output_neurons)
         print(f"Average Neuron Entropy: {Hnrn:.3f}")
         print(f"Min (Best) = 0 and Max (Worst) = {np.log(num_patterns):.3f}")
 
     def calc_average_pattern_entropy(self, spike_probs):
-        # test matrix
-        # test_probs = [[1, 0, 0], [0, 1, 0], [0, 0, 1]] # --> Best case
-        # test_probs = [[0.5, 0.5, 0.5], [0.5, 0.5, 0.5], [0.5, 0.5, 0.5]] # --> Worst case
-        # prob_matrix = np.array(test_probs)
+        probs = np.array(list(spike_probs.values()), dtype=float)
+        num_patterns, num_output_neurons = probs.shape  # M patterns, K neurons
 
-        prob_matrix = np.array(list(spike_probs.values()))
-        num_patterns = prob_matrix.shape[0]  # M
-        num_output_neurons = prob_matrix.shape[1]  # K
-
-        # normalize the matrix
-        norm_matrix = prob_matrix.copy()
-        plogp = np.zeros((num_patterns, num_output_neurons))
+        p_log_p = np.zeros((num_patterns, num_output_neurons))
 
         entropy_sum = 0
         for i in range(num_patterns):
-            plogp_sum = 0
+            p_log_p_sum = 0
             for j in range(num_output_neurons):
-                if np.sum(prob_matrix[i]) == 0:
-                    norm_matrix[i][j] = 1 / num_patterns
+                p = probs[i][j]
+                if p != 0:
+                    p_log_p[i][j] = p * np.log(p)
                 else:
-                    norm_matrix[i][j] = prob_matrix[i][j] / np.sum(prob_matrix[i])
+                    p_log_p[i][j] = 0
+                p_log_p_sum += p_log_p[i][j]
 
-                if prob_matrix[i][j] == 0:
-                    plogp[i][j] = 0
-                else:
-                    plogp[i][j] = norm_matrix[i][j] * np.log(norm_matrix[i][j])
+            entropy_sum += p_log_p_sum
 
-                plogp_sum += plogp[i][j]
-            entropy_sum += plogp_sum
-
-        # calculate the average pattern entropy
-        Hpat = - entropy_sum / num_patterns
+        # average pattern entropy
+        Hpat = abs(- entropy_sum / num_patterns)
         print(f"Average Pattern Entropy: {Hpat:.3f}")
         print(f"Min (Best) = 0 and Max (Worst) = {np.log(num_output_neurons):.3f}")
 
@@ -660,7 +649,6 @@ if __name__ == "__main__":
     simulation_time = 80
     t_star = 60
 
-    # TODO: long training iterations (10000) for many output neurons
     training_iterations = 5000
     # training_iterations = 50000 (should be enough for 10 patterns, 50 input neurons, 40 output neurons)
 
