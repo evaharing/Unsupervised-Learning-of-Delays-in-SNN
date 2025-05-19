@@ -126,11 +126,11 @@ class SNN:
             for j in range(len(original_spikes[i])):
                 spike_time = original_spikes[i][j]
 
-                if jitter == "small":
+                if jitter == 1:
                     jittered = spike_time + np.random.uniform(-1.0, 2.0)
-                elif jitter == "medium":
+                elif jitter == 2:
                     jittered = spike_time + np.random.uniform(-2.5, 3.5)
-                elif jitter == "large":
+                elif jitter == 3:
                     jittered = spike_time + np.random.uniform(-4, 4 + 1)
                 else:
                     jittered = spike_time
@@ -514,57 +514,56 @@ class SNN:
 
 
     def run(self, time_steps, t_star, input_spike_pattern=None, jitter=None):
-        # input spike pattern per iteration
-        if input_spike_pattern is not None:
-            original_spikes = input_spike_pattern
-        else:
-            original_spikes = self.input_spikes
+        """
+        Runs the SNN simulation for a given number of time steps (one iteration).
+        :param time_steps: (int) simulation time of one iteration
+        :param t_star: (int) target time step for learning
+        :param input_spike_pattern: (dict) input spike pattern for the current iteration
+        :param jitter: (None or int) random jitter to add to input spikes
+        """
 
-        # add random jitter to input spikes
-        if jitter:
-            self.input_spikes = self._add_jitter_to_input_spikes(original_spikes, jitter, t_star)
-        else:
-            self.input_spikes = original_spikes
+        # use provided input spike pattern or the default one
+        original_spikes = input_spike_pattern if input_spike_pattern is not None else self.input_spikes
 
+        # apply random jitter to input spikes
+        self.input_spikes = (
+            self._add_jitter_to_input_spikes(original_spikes, jitter, t_star)
+            if jitter is not None else original_spikes
+        )
 
+        # reset all variables before each iteration
         self._reset(time_steps)
 
+        # run simulation
         for t in range(time_steps):
-
             self._generate_input_spikes(t)
 
+            # calculate membrane potential for all output neurons
             for i, neuron in enumerate(self.neurons["output"]):
                 neuron.calc_membrane_potential(t, self.post_synaptic_potentials)
                 self.output_membrane_potentials[i].append(neuron.membrane_potential)
 
+            # learning happens only at t_star
             if t == t_star:
                 self._calc_spike_probabilities(t)
                 self._select_output_neuron_to_spike(t)
 
                 if self.spiking_output_neuron is not None:
                     self._learn_weights(t)
-                    # TODO leave out/in bias learning?
+                    # optional: uncomment to learn bias
                     # self._learn_bias(t)
                     self._learn_delays(t)
 
+                # optional: uncomment to print results at t_star of each iteration
                 # self._print_results_at_time(t)
 
         self._record_weights_and_delays()
 
-        first_interval = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
-        medium_interval = [0, 10, 30, 60, 100, 150, 200, 300, 400, 500]
-        whole_interval = [0, 10, 20, 30, 40, 50, 100, 200, 500, 600]
-        switching_interval = [0, 1, 10, 11, 50, 51, 100, 101, 200, 201, 300, 301, 400, 401, 500, 501]
-
-        if self.iteration in switching_interval:
-            # self._plot_spikes(time_steps)
+        # plot spikes and psp every Nth iteration and at the last iteration
+        if self.iteration % config.PLOT_EVERY_N_ITERATIONS == 0 or self.iteration == config.TRAINING_ITERATIONS - 1:
             self._plot_spikes_and_psp(time_steps)
-            # self._plot_output_membrane_potentials(time_steps)
+            self._plot_output_membrane_potentials(time_steps)
+            # optionally print
             # self._print_results()
             # self._print_spikes_and_psp()
-
-        # TODO: plot last iterations of each pattern
-        if self.iteration == config.TRAINING_ITERATIONS - 1 or self.iteration == config.TRAINING_ITERATIONS - 2:
-            self._plot_spikes_and_psp(time_steps)
-            # self._print_results_at_time(t_star)
 
