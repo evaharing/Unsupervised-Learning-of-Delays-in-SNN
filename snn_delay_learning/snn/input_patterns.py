@@ -4,6 +4,14 @@ import numpy as np
 import config
 
 def generate_input_patterns(num_patterns, num_input_neurons, include_silent_patterns):
+    """
+    Generate input patterns for the SNN.
+    :param num_patterns: (int) Number of input patterns to generate.
+    :param num_input_neurons: (int) Number of input neurons.
+    :param include_silent_patterns: (bool) Whether to include silent patterns (neurons that do not spike).
+    :return: input patterns: (List[Dict[int, List[int]]]) List of input patterns, where each pattern is a dictionary, mapping neuron indices to lists of spike times.
+    """
+
     patterns = []
     for _ in range(num_patterns):
         pattern = {}
@@ -12,16 +20,15 @@ def generate_input_patterns(num_patterns, num_input_neurons, include_silent_patt
             neuron_ids = list(range(num_input_neurons))
             np.random.shuffle(neuron_ids)
 
-            # half of the neurons are spiking, half are silent
+            # half of the neurons spike, the rest are silent
             spiking_neurons = neuron_ids[:num_input_neurons // 2]
-            silent_neurons = neuron_ids[num_input_neurons // 2:]
 
             for i in range(num_input_neurons):
                 if i in spiking_neurons:
                     # random input spike
                     pattern[i] = [np.random.randint(*config.PATTERN_RANGE)]
                 else:
-                    # no input spike
+                    # no input spike for silent neurons
                     pattern[i] = []
         else:
             # all random input spikes
@@ -29,12 +36,6 @@ def generate_input_patterns(num_patterns, num_input_neurons, include_silent_patt
                 pattern[i] = [np.random.randint(*config.PATTERN_RANGE)]
 
         patterns.append(pattern)
-
-    # Uncomment the following lines to use 2 fixed input spikes for testing
-    # input_spikes = {0: [10], 1: [25], 2: [40]}
-    # patterns[0] = input_spikes
-    # input_spikes2 = {0: [10], 1: [10], 2: [10]}
-    # patterns[1] = input_spikes2
 
     return patterns
 
