@@ -1,5 +1,8 @@
 # config.py
 
+import random
+import numpy as np
+
 # Simulation parameters
 NUM_PATTERNS = 10
 NUM_INPUT_NEURONS = 50
@@ -20,5 +23,8 @@ MEMBRANE_TIME = 10                  # membrane time constant (in ms)
 DELAY_RANGE = (0, 20)
 
 # Reproducibility
-SEED = 42                           # TODO: random seed for reproducibility
+SEED = 42
+def set_seed():
+    random.seed(SEED)
+    np.random.seed(SEED)
 
