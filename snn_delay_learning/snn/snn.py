@@ -190,8 +190,9 @@ class SNN:
             else:
                 norm_probs[:, j] = probs[:, j] / col_sum
 
-            if np.sum(norm_probs[:, j]) != 1:
+            if not np.isclose(np.sum(norm_probs[:, j]), 1.0, atol=1e-5):
                 print(f"Error: Column {j} does not sum to 1")
+                print(f"Sum of column {j} = {np.sum(norm_probs[:, j])}")
 
         # entropy for each neuron
         entropy_sum = 0
@@ -210,7 +211,7 @@ class SNN:
         # average neuron entropy
         Hnrn = abs(- entropy_sum / num_output_neurons)
         print(f"Average Neuron Entropy: {Hnrn:.3f}")
-        print(f"Min (Best) = 0 and Max (Worst) = {np.log(num_patterns):.3f}")
+        print(f"    Min (Best) = 0 and Max (Worst) = {np.log(num_patterns):.3f}")
 
     def calc_average_pattern_entropy(self, spike_probs):
         probs = np.array(list(spike_probs.values()), dtype=float)
@@ -234,7 +235,7 @@ class SNN:
         # average pattern entropy
         Hpat = abs(- entropy_sum / num_patterns)
         print(f"Average Pattern Entropy: {Hpat:.3f}")
-        print(f"Min (Best) = 0 and Max (Worst) = {np.log(num_output_neurons):.3f}")
+        print(f"    Min (Best) = 0 and Max (Worst) = {np.log(num_output_neurons):.3f}")
 
     def _plot_spikes(self, time_steps):
         plt.figure(figsize=(12, 6))
@@ -565,5 +566,5 @@ class SNN:
         # TODO: plot last iterations of each pattern
         if self.iteration == config.TRAINING_ITERATIONS - 1 or self.iteration == config.TRAINING_ITERATIONS - 2:
             self._plot_spikes_and_psp(time_steps)
-            self._print_results_at_time(t_star)
+            # self._print_results_at_time(t_star)
 

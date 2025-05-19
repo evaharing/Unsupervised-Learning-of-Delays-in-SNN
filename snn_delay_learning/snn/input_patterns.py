@@ -37,5 +37,10 @@ def generate_input_patterns(num_patterns, num_input_neurons, include_silent_patt
 
         patterns.append(pattern)
 
+    if config.PRINT_INPUT_PATTERNS:
+        print(f"=== Input Patterns ===")
+        for i, pattern in enumerate(patterns):
+            print(f"Pattern {i + 1}: {pattern}")
+
     return patterns
 
