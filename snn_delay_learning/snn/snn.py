@@ -144,7 +144,7 @@ class SNN:
 
         return jittered_input_spikes
 
-    def _reset(self, time_steps):
+    def _reset(self):
         # reset spike times
         self.spike_times = {
             "input": [[] for _ in self.neurons["input"]],
@@ -163,7 +163,7 @@ class SNN:
 
         # reset spike probabilities
         self.spike_probabilities = {
-            t: [] for t in range(time_steps)
+            t: [] for t in range(config.SIMULATION_TIME)
         }
 
         # reset spiking output neuron
@@ -271,7 +271,7 @@ class SNN:
 
         plt.show()
 
-    def _plot_spikes_and_psp(self, time_steps):
+    def _plot_spikes_and_psp(self):
         plt.figure(figsize=(12, 6))
         neuron_index = 0
         labels = []
@@ -312,7 +312,7 @@ class SNN:
             labels.append(f"Output {i + 1}")
             neuron_index += 1
 
-        plt.xlim(0, time_steps)
+        plt.xlim(0, config.SIMULATION_TIME)
         plt.xlabel("Time Step in ms")
         plt.ylabel("Neurons")
         plt.title(f"Spikes and PSP Over Time in Iteration {self.iteration}")
@@ -333,21 +333,28 @@ class SNN:
 
         plt.show()
 
-    # plot membrane potentials for each output neuron
-    def _plot_output_membrane_potentials(self, time_steps):
+    def _plot_output_membrane_potentials(self):
+        """
+        Plots the membrane potentials of all output neurons over time for one iteration.
+        """
         plt.figure(figsize=(12, 8))
 
         for i, potentials in self.output_membrane_potentials.items():
-            plt.plot(range(time_steps), potentials, label=f"Output Neuron {i + 1}", drawstyle="steps-post")
+            plt.plot(range(config.SIMULATION_TIME), potentials, label=f"Output Neuron {i + 1}", drawstyle="steps-post")
 
-        plt.title(f"Membrane Potentials of Output Neurons Over Time, Iteration: {self.iteration}")
-        plt.xlabel("Time Step in ms")
-        plt.ylabel("Membrane Potential (u_k(t))")
-        plt.legend(title="Output Neurons")
+        plt.title(f"Membrane Potentials of Output Neurons Over Time in Iteration: {self.iteration}")
+        plt.xlabel("Simulation Time in ms")
+        plt.ylabel("Membrane Potential u_k(t)")
+        # handle many output neurons
+        if len(self.neurons["output"]) < 10:
+            plt.legend(title="Output Neurons")
         plt.grid(True)
         plt.show()
 
     def plot_weights(self):
+        """
+        Plots the synaptic weights of all synapses over all training iterations.
+        """
         plt.figure(figsize=(12, 8))
         for (i, j), weights in self.weights_over_time.items():
             plt.plot(weights, label=f"weight_{i + 1}{j + 1}", linestyle="-")
@@ -363,6 +370,10 @@ class SNN:
         plt.show()
 
     def plot_weights_changes_of_neuron(self, neuron_index):
+        """
+        Plots the synaptic weights of a specific neuron over all training iterations.
+        :param neuron_index: (int) index of the neuron to plot weights for
+        """
         # synapses connected to the selected neuron
         relevant_synapses = [(i, j) for (i, j) in self.weights_over_time if i == neuron_index]
         num_synapses = len(relevant_synapses)
@@ -393,6 +404,9 @@ class SNN:
         plt.show()
 
     def plot_delays(self):
+        """
+        Plots the synaptic delays of all synapses over all training iterations.
+        """
         plt.figure(figsize=(12, 8))
         for (i, j), weights in self.delays_over_time.items():
             plt.plot(weights, label=f"delay_{i + 1}{j + 1}", linestyle="-")
@@ -409,6 +423,10 @@ class SNN:
         plt.show()
 
     def plot_spike_matrix(self, final_spike_probs):
+        """
+        Plots the spike probabilities of output neurons for each input pattern in a heatmap matrix.
+        :param final_spike_probs: (dict) dictionary of final spike probabilities for each pattern
+        """
         patterns = list(final_spike_probs.keys())
         num_output_neurons = len(self.neurons["output"])
 
@@ -457,6 +475,10 @@ class SNN:
         plt.show()
 
     def _print_results_at_time(self, t):
+        """
+        Prints the membrane potentials of all output neurons, the selected neuron to fire and the spiking probabilities at time step t.
+        :param t: (int) time step to print results for
+        """
         print(f"Results at time Step: {t}\n" + "=" * 30)
 
         for i, potential in self.output_membrane_potentials.items():
@@ -475,6 +497,9 @@ class SNN:
         print("=" * 40 + "\n")
 
     def _print_results(self):
+        """
+        Prints the final parameters of all output neurons, including bias, synaptic weights and delays.
+        """
         print("Final Results:\n" + "=" * 30)
         print("Final Bias Values:")
         print("-" * 20)
@@ -500,6 +525,9 @@ class SNN:
         print("=" * 40)
 
     def _print_spikes_and_psp(self):
+        """
+        Prints the input spike times, post-synaptic potentials of input neurons and output spike times.
+        """
         print("input spike times")
         for i in range(len(self.spike_times["input"])):
             print(f"\tneuron {i + 1}: {self.spike_times['input'][i]}")
@@ -513,10 +541,9 @@ class SNN:
             print(f"\tneuron {i + 1}: {self.spike_times['output'][i]}")
 
 
-    def run(self, time_steps, t_star, input_spike_pattern=None, jitter=None):
+    def run(self, t_star, input_spike_pattern=None, jitter=None):
         """
         Runs the SNN simulation for a given number of time steps (one iteration).
-        :param time_steps: (int) simulation time of one iteration
         :param t_star: (int) target time step for learning
         :param input_spike_pattern: (dict) input spike pattern for the current iteration
         :param jitter: (None or int) random jitter to add to input spikes
@@ -532,10 +559,10 @@ class SNN:
         )
 
         # reset all variables before each iteration
-        self._reset(time_steps)
+        self._reset()
 
         # run simulation
-        for t in range(time_steps):
+        for t in range(config.SIMULATION_TIME):
             self._generate_input_spikes(t)
 
             # calculate membrane potential for all output neurons
@@ -561,9 +588,8 @@ class SNN:
 
         # plot spikes and psp every Nth iteration and at the last iteration
         if self.iteration % config.PLOT_EVERY_N_ITERATIONS == 0 or self.iteration == config.TRAINING_ITERATIONS - 1:
-            self._plot_spikes_and_psp(time_steps)
-            self._plot_output_membrane_potentials(time_steps)
-            # optionally print
-            # self._print_results()
+            self._plot_spikes_and_psp()
+            self._plot_output_membrane_potentials()
+            # optional: uncomment to print spikes and psp
             # self._print_spikes_and_psp()
 

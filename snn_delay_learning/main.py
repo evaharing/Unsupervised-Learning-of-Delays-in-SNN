@@ -40,7 +40,6 @@ def main():
         snn.iteration = iteration
         # run the SNN for the current input spike pattern
         snn.run(
-            config.SIMULATION_TIME,
             config.T_STAR,
             input_spike_pattern,
             config.ADD_JITTER
