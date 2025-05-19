@@ -39,11 +39,7 @@ def main():
 
         snn.iteration = iteration
         # run the SNN for the current input spike pattern
-        snn.run(
-            config.T_STAR,
-            input_spike_pattern,
-            config.ADD_JITTER
-        )
+        snn.run(input_spike_pattern)
 
         # save final spike probabilities at target time step t_star
         spike_probs_per_pattern[pattern_index].append(snn.spike_probabilities[config.T_STAR])

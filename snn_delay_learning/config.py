@@ -18,7 +18,7 @@ MEMBRANE_TIME = 10                                      # membrane time constant
 # Input patterns
 INCLUDE_SILENT_PATTERNS = True                          # include neurons that do not spike
 PATTERN_RANGE = (0, T_STAR - MEMBRANE_TIME / 2)         # time range for random input spikes
-ADD_JITTER = 1                                          # options: None (no noise), 1 (noise of 1 ms in both directions), 2 (noise of 2 ms in both directions), 3 (noise of 4 ms in both directions)
+ADD_NOISE = 1                                           # options: None (no noise), 1 (noise of 1 ms in both directions), 2 (noise of 2 ms in both directions), 3 (noise of 4 ms in both directions)
 
 
 # Synapse parameters

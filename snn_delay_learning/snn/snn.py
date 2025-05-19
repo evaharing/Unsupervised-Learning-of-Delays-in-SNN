@@ -118,65 +118,85 @@ class SNN:
                     print("delay is negative")
                     synapse.delay = 0
 
-    def _add_jitter_to_input_spikes(self, original_spikes, jitter, t_star):
-        jittered_input_spikes = {}
+    def _add_noise_to_input_spikes(self, original_spikes):
+        """
+        Adds random noise to the input spikes based on the noise level defined in the config or left unchanged.
+        Spike times are rounded to integers and clipped to the range of 0 - (t_star - membrane_time / 2).
+        :param original_spikes: unchanged spike times without noise
+        :return: original_spikes or noisy_input_spikes
+        """
 
-        for i in range(len(original_spikes)):
-            jittered_input_spikes[i] = []
-            for j in range(len(original_spikes[i])):
-                spike_time = original_spikes[i][j]
+        noise_level = config.ADD_NOISE
 
-                if jitter == 1:
-                    jittered = spike_time + np.random.uniform(-1.0, 2.0)
-                elif jitter == 2:
-                    jittered = spike_time + np.random.uniform(-2.5, 3.5)
-                elif jitter == 3:
-                    jittered = spike_time + np.random.uniform(-4, 4 + 1)
-                else:
-                    jittered = spike_time
+        # keep original spikes if no noise is added
+        if noise_level is None:
+            return original_spikes
 
-                # round to integer
-                jittered = int(jittered)
+        noise_ranges = {
+            1: (-1, 2),
+            2: (-2, 3),
+            3: (-4, 5)
+        }
 
-                # clip to range of 0 - 55
-                jittered = min(max(0, jittered), t_star - 5)
-                jittered_input_spikes[i].append(jittered)
+        if noise_level not in noise_ranges:
+            raise ValueError(f"Invalid noise level: {noise_level}. Must be one of {list(noise_ranges.keys())} or None.")
 
-        return jittered_input_spikes
+        min = 0
+        max = int(config.T_STAR - config.MEMBRANE_TIME / 2)
+
+        noisy_input_spikes = {}
+
+        for neuron_id, spikes in original_spikes.items():
+            noisy_spikes = []
+            for spike in spikes:
+                if noise_level in noise_ranges:
+                    noise = np.random.randint(*noise_ranges[noise_level])
+                    spike += noise
+                # clip to the range of 0 - (t_star - membrane_time / 2)
+                spike = int(np.clip(spike, min, max))
+                noisy_spikes.append(spike)
+            noisy_input_spikes[neuron_id] = noisy_spikes
+
+        return noisy_input_spikes
 
     def _reset(self):
-        # reset spike times
+        """
+        Resets all variables before each iteration.
+        """
         self.spike_times = {
             "input": [[] for _ in self.neurons["input"]],
             "output": [[] for _ in self.neurons["output"]]
         }
 
-        # reset post-synaptic potentials
         self.post_synaptic_potentials = {
             i: [] for i in range(len(self.neurons["input"]))
         }
 
-        # reset output membrane potentials
         self.output_membrane_potentials = {
             i: [] for i in range(len(self.neurons["output"]))
         }
 
-        # reset spike probabilities
         self.spike_probabilities = {
             t: [] for t in range(config.SIMULATION_TIME)
         }
 
-        # reset spiking output neuron
         self.spiking_output_neuron = None
 
     def _record_weights_and_delays(self):
+        """
+        Records the weights and delays of all synapses over time.
+        """
         for i, output_neuron in enumerate(self.neurons["output"]):
             for j, synapse in enumerate(output_neuron.synapses_to_prev_layer):
                 self.weights_over_time[(i, j)].append(synapse.weight)
                 self.delays_over_time[(i, j)].append(synapse.delay)
 
-    def calc_average_neuron_entropy(self, spike_probs):
-        probs = np.array(list(spike_probs.values()), dtype=float)
+    def calc_average_neuron_entropy(self, final_spike_probs):
+        """
+        Calculates the average neuron entropy for the given spike probabilities.
+        :param spike_probs: (dict) dictionary of spike probabilities for each pattern
+        """
+        probs = np.array(list(final_spike_probs.values()), dtype=float)
         num_patterns, num_output_neurons = probs.shape  # M patterns, K neurons
 
         norm_probs = np.zeros((num_patterns, num_output_neurons))
@@ -213,8 +233,12 @@ class SNN:
         print(f"Average Neuron Entropy: {Hnrn:.3f}")
         print(f"    Min (Best) = 0 and Max (Worst) = {np.log(num_patterns):.3f}")
 
-    def calc_average_pattern_entropy(self, spike_probs):
-        probs = np.array(list(spike_probs.values()), dtype=float)
+    def calc_average_pattern_entropy(self, final_spike_probs):
+        """
+        Calculates the average pattern entropy for the given spike probabilities.
+        :param spike_probs: (dict) dictionary of spike probabilities for each pattern
+        """
+        probs = np.array(list(final_spike_probs.values()), dtype=float)
         num_patterns, num_output_neurons = probs.shape  # M patterns, K neurons
 
         p_log_p = np.zeros((num_patterns, num_output_neurons))
@@ -237,41 +261,10 @@ class SNN:
         print(f"Average Pattern Entropy: {Hpat:.3f}")
         print(f"    Min (Best) = 0 and Max (Worst) = {np.log(num_output_neurons):.3f}")
 
-    def _plot_spikes(self, time_steps):
-        plt.figure(figsize=(12, 6))
-        colors = {"input": "blue", "output": "red"}
-        neuron_index = 0
-        labels = []
-
-        for layer in ["input", "output"]:
-            for i, spike_times in enumerate(self.spike_times[layer]):
-                if len(spike_times) > 0:
-                    for spike_time in spike_times:
-                        plt.vlines(spike_time, neuron_index - 0.1, neuron_index + 0.1,
-                                   color=colors[layer], linewidth=3)
-                else:
-                    # empty line for neurons with no spikes
-                    plt.vlines(-1, neuron_index - 0.1, neuron_index + 0.1, color="none", linewidth=3)
-
-                labels.append(f"{layer.capitalize()} {i + 1}")
-                neuron_index += 1
-
-
-        plt.xlim(0, time_steps)
-        plt.xlabel("Time Step")
-        plt.ylabel("Neurons")
-        plt.title("Spikes Over Time")
-        plt.yticks(range(len(labels)), labels)
-        plt.grid(axis="x", linestyle="--", alpha=0.7)
-        plt.grid(axis="y", linestyle="--", alpha=0.7)
-
-        plt.plot([], [], color=colors["input"], linewidth=2, label="Input Spikes")
-        plt.plot([], [], color=colors["output"], linewidth=2, label="Output Spikes")
-        plt.legend(title="Legend", loc="upper right")
-
-        plt.show()
-
     def _plot_spikes_and_psp(self):
+        """
+        Plots the spikes, psp and delayed psp of all neurons over time for one iteration and t_star as a reference point.
+        """
         plt.figure(figsize=(12, 6))
         neuron_index = 0
         labels = []
@@ -279,8 +272,7 @@ class SNN:
         for i, spike_times in enumerate(self.spike_times["input"]):
             # spikes
             for spike_time in spike_times:
-                plt.vlines(spike_time, neuron_index - 0.1, neuron_index + 0.1,
-                           "blue", linewidth=3)
+                plt.plot(spike_time, neuron_index, marker='x', color='blue', markersize=6, markeredgewidth=2)
 
             # psp
             for psp_time in self.post_synaptic_potentials.get(i, []):
@@ -293,24 +285,14 @@ class SNN:
                     delayed_psp_time = psp_time + synapse.delay
 
                     if synapse.output_neuron.index == self.spiking_output_neuron.index:
-                        plt.hlines(neuron_index + 0.1, delayed_psp_time, delayed_psp_time + 1, "orange",
+                        plt.hlines(neuron_index, delayed_psp_time, delayed_psp_time + 1, "orange",
                                    linestyle="dashed", linewidth=2)
 
             labels.append(f"Input {i + 1}")
             neuron_index += 1
 
-        # output spikes
-        for i, spike_times in enumerate(self.spike_times["output"]):
-            if len(spike_times) > 0:
-                for spike_time in spike_times:
-                    plt.vlines(spike_time, neuron_index - 0.1, neuron_index + 0.1,
-                               "red", linewidth=3)
-            else:
-                # empty line for output neurons with no spikes
-                plt.vlines(-1, neuron_index - 0.1, neuron_index + 0.1, color="none", linewidth=3)
-
-            labels.append(f"Output {i + 1}")
-            neuron_index += 1
+        # t_star line
+        plt.axvline(x=config.T_STAR, color="red", linestyle="-.", linewidth=1, label="t_star")
 
         plt.xlim(0, config.SIMULATION_TIME)
         plt.xlabel("Time Step in ms")
@@ -325,8 +307,7 @@ class SNN:
         plt.grid(axis="y", linestyle="--", alpha=0.7)
 
         # legend
-        plt.plot([], [], color="blue", linewidth=2, label="Input Spikes")
-        plt.plot([], [], color="red", linewidth=2, label="Output Spikes")
+        plt.plot([], [], marker="x" ,color="blue", linestyle="None", label="Input Spikes")
         plt.plot([], [], color="green", linestyle="dashed", linewidth=2, label="PSP")
         plt.plot([], [], color="orange", linestyle="dashed", linewidth=2, label="Delayed PSP")
         plt.legend(title="Legend", loc="upper right")
@@ -541,22 +522,17 @@ class SNN:
             print(f"\tneuron {i + 1}: {self.spike_times['output'][i]}")
 
 
-    def run(self, t_star, input_spike_pattern=None, jitter=None):
+    def run(self, input_spike_pattern=None):
         """
         Runs the SNN simulation for a given number of time steps (one iteration).
-        :param t_star: (int) target time step for learning
         :param input_spike_pattern: (dict) input spike pattern for the current iteration
-        :param jitter: (None or int) random jitter to add to input spikes
         """
 
         # use provided input spike pattern or the default one
         original_spikes = input_spike_pattern if input_spike_pattern is not None else self.input_spikes
 
-        # apply random jitter to input spikes
-        self.input_spikes = (
-            self._add_jitter_to_input_spikes(original_spikes, jitter, t_star)
-            if jitter is not None else original_spikes
-        )
+        # apply random noise to input spikes if specified in the config else use original spikes
+        self.input_spikes = self._add_noise_to_input_spikes(original_spikes)
 
         # reset all variables before each iteration
         self._reset()
@@ -571,7 +547,7 @@ class SNN:
                 self.output_membrane_potentials[i].append(neuron.membrane_potential)
 
             # learning happens only at t_star
-            if t == t_star:
+            if t == config.T_STAR:
                 self._calc_spike_probabilities(t)
                 self._select_output_neuron_to_spike(t)
 
