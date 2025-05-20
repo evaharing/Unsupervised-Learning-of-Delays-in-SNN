@@ -1,9 +1,12 @@
 # snn/synapse.py
 
 class Synapse:
+    """
+    Class representing a synapse in a spiking neural network (SNN).
+    """
     def __init__(self, input_neuron, output_neuron, weight, delay):
         """
-        Synapse class representing a connection between two neurons.
+        Initialize a synapse with the given parameters.
         :param input_neuron: presynaptic neuron
         :param output_neuron: postsynaptic neuron
         :param weight: synaptic weight, representing the strength of the connection

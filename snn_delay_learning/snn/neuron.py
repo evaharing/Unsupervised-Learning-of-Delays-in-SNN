@@ -3,6 +3,9 @@
 import config
 
 class Neuron:
+    """
+    Class representing a single neuron in the SNN.
+    """
     def __init__(self, index):
         """
         Class representing a single neuron in the SNN.

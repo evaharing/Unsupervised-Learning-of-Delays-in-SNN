@@ -7,6 +7,9 @@ from snn import SNN
 from snn.input_patterns import generate_input_patterns
 
 def main():
+    """
+    Main function to run the spiking neural network (SNN) simulation.
+    """
     # set random seed for reproducibility
     config.set_seed()
 
