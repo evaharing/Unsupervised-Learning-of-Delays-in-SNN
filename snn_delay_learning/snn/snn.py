@@ -365,7 +365,6 @@ class SNN:
 
         plt.show()
 
-    # TODO: add legend for output neuron with highest membrane potential
     def _plot_output_membrane_potentials(self):
         """
         Plots the membrane potentials of all output neurons over time for one iteration.
@@ -468,7 +467,6 @@ class SNN:
         plt.tight_layout()
         plt.show()
 
-    # TODO: bigger font size for all labels
     def plot_spike_matrix(self, final_spike_probs):
         """
         Plots the spike probabilities of output neurons for each input pattern in a heatmap matrix.
@@ -509,15 +507,13 @@ class SNN:
             annot_kws={"fontsize": font_size}
         )
 
-        plt.yticks(fontsize=font_size)
-
         cbar = ax.collections[0].colorbar
-        cbar.set_label("Spike Probability", rotation=90, labelpad=15, fontsize=font_size)
+        cbar.set_label("Spike Probability", rotation=90, labelpad=15)
 
         ax.invert_yaxis()
-        plt.title("Spike Probabilities of Output Neurons per Pattern", fontsize=font_size + 2)
-        plt.xlabel("Output Neuron", fontsize=font_size)
-        plt.ylabel("Pattern", fontsize=font_size)
+        plt.title("Spike Probabilities of Output Neurons per Pattern")
+        plt.xlabel("Output Neuron")
+        plt.ylabel("Pattern")
         plt.tight_layout()
         plt.show()
 
