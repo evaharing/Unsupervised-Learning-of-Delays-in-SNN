@@ -10,7 +10,18 @@ from .neuron import Neuron
 from .synapse import Synapse
 
 class SNN:
+    """
+    Class representing a Spiking Neural Network (SNN) with input and output layers connected by synapses.
+    The SNN is designed to learn synaptic weights and delays based on input spike patterns and a target time step (t_star).
+    Simple learning rules are applied to adjust the weights, bias and delays of the synapses based on the spiking activity of the neurons.
+    """
     def __init__(self, snn_layers, input_spikes, delays):
+        """
+        Initializes the SNN with the given layer sizes, input spikes and synaptic delays.
+        :param snn_layers: dictionary containing the sizes of the input and output layers
+        :param input_spikes: input spike patterns for the input layer
+        :param delays: randomly initialized synaptic delays
+        """
         self.neurons = self._generate_neurons(snn_layers)
         self.weights_over_time = {}
         self.delays_over_time = {}
@@ -21,12 +32,21 @@ class SNN:
         self.iteration = 0
 
     def _generate_neurons(self, snn_layers):
+        """
+        Generates neurons for the input and output layers based on the given layer sizes.
+        :param snn_layers: dictionary containing the sizes of the input and output layers
+        :return: all neurons in the SNN
+        """
         neurons = {}
         for name, size in snn_layers.items():
             neurons[name] = [Neuron(index) for index in range(size)]
         return neurons
 
     def _generate_synapses(self, delays):
+        """
+        Generates synapses between the input and output neurons with random weights and specified delays.
+        :param delays: synaptic delays
+        """
         input_neurons = self.neurons["input"]
         output_neurons = self.neurons["output"]
 
@@ -45,12 +65,20 @@ class SNN:
                 output_neuron.synapses_to_prev_layer.append(synapse)
 
     def _generate_input_spikes(self, t):
+        """
+        Generates input spikes and psp for the input neurons at the current time step.
+        :param t: (int) current time step
+        """
         for i, input_neuron in enumerate(self.neurons["input"]):
             if t in self.input_spikes.get(i, []):
                 self.spike_times["input"][i].append(t)
                 self.post_synaptic_potentials[i] += list(range(t, t + input_neuron.membrane_time))
 
     def _calc_spike_probabilities(self, t):
+        """
+        Calculates the spiking probabilities for each output neuron at the current time step.
+        :param t: (int) current time step
+        """
         for i, output_neuron in enumerate(self.neurons["output"]):
             exp_membrane_potential = np.exp(output_neuron.membrane_potential)
             sum_membrane_potentials = sum([np.exp(neuron.membrane_potential) for neuron in self.neurons["output"]])
@@ -60,6 +88,10 @@ class SNN:
             self.spike_probabilities[t].append(p)
 
     def _select_output_neuron_to_spike(self, t):
+        """
+        Selects the output neuron to spike based on the calculated probabilities at the current time step.
+        :param t: (int) current time step
+        """
         if self.spiking_output_neuron is not None:
             return
 
@@ -72,7 +104,13 @@ class SNN:
         self.spike_times["output"][selected_neuron].append(t)
         self.spiking_output_neuron = self.neurons["output"][selected_neuron]
 
-    def _learn_weights(self, t, eta=0.001):
+    def _learn_weights(self, t):
+        """
+        Learns the synaptic weights based on the spiking activity of the output neuron and the input neurons.
+        :param t: (int) current time step
+        """
+        eta = config.LEARNING_RATE_WEIGHTS
+
         output_spike = 1 if self.spike_times["output"][self.spiking_output_neuron.index][0] == t else 0
 
         constant = 10
@@ -89,14 +127,26 @@ class SNN:
                 if synapse.weight < 0:
                     synapse.weight = 0
 
-    def _learn_bias(self, t, eta=0.1):
+    def _learn_bias(self, t):
+        """
+        Learns the bias of the output neuron based on its spiking activity.
+        :param t: (int) current time step
+        """
+        eta = config.LEARNING_RATE_BIAS
+
         output_spike = 1 if self.spike_times["output"][self.spiking_output_neuron.index][0] == t else 0
 
         constant = 10
         if output_spike == 1:
             self.spiking_output_neuron.bias += eta * (constant * np.exp(-self.spiking_output_neuron.bias) - 1)
 
-    def _learn_delays(self, t, eta=1):
+    def _learn_delays(self, t):
+        """
+        Learns the synaptic delays based on the spiking activity of the output neuron.
+        :param t: (int) current time step
+        """
+        eta = config.LEARNING_RATE_DELAYS
+
         output_spike = 1 if self.spike_times["output"][self.spiking_output_neuron.index][0] == t else 0
 
         diff = t - self.spiking_output_neuron.membrane_time / 2
@@ -107,7 +157,7 @@ class SNN:
                 input_spike_times = self.spike_times["input"][input_neuron.index]
                 if len(input_spike_times) == 0:
                     continue
-                # todo: do this for all spikes of an input neuron not only the last
+                # TODO: do this for all spikes of an input neuron not only the last
                 elif input_spike_times[0] + synapse.delay < diff:
                     synapse.delay += eta
                 elif input_spike_times[0] + synapse.delay > diff:
@@ -152,7 +202,7 @@ class SNN:
                 if noise_level in noise_ranges:
                     noise = np.random.randint(*noise_ranges[noise_level])
                     spike += noise
-                # clip to the range of 0 - (t_star - membrane_time / 2)
+                # clip to the range of 0 - (t_star - membrane_time / 2) to keep spikes before t_star
                 spike = int(np.clip(spike, min, max))
                 noisy_spikes.append(spike)
             noisy_input_spikes[neuron_id] = noisy_spikes

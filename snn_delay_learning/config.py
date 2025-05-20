@@ -18,11 +18,17 @@ MEMBRANE_TIME = 10                                      # membrane time constant
 # Input patterns
 INCLUDE_SILENT_PATTERNS = True                          # include neurons that do not spike
 PATTERN_RANGE = (0, T_STAR - MEMBRANE_TIME / 2)         # time range for random input spikes
-ADD_NOISE = 1                                           # options: None (no noise), 1 (noise of 1 ms in both directions), 2 (noise of 2 ms in both directions), 3 (noise of 4 ms in both directions)
+ADD_NOISE = None                                        # options: None (no noise), 1 (noise of 1 ms in both directions), 2 (noise of 2 ms in both directions), 3 (noise of 4 ms in both directions)
 
 
 # Synapse parameters
 DELAY_RANGE = (0, 20)
+
+# Training parameters
+LEARNING_RATE_WEIGHTS = 0.001                           # learning rate of synaptic weight updates (optimal: 0.001)
+LEARNING_RATE_DELAYS = 1                                # learning rate of synaptic delay updates (optimal: 1)
+LEARNING_RATE_BIAS = 0.1                                # learning rate of bias updates (optimal: 0.1)
+
 
 # Reproducibility
 SEED = 42
