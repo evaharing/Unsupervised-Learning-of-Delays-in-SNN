@@ -347,7 +347,7 @@ class SNN:
 
         plt.xlim(0, config.SIMULATION_TIME)
         plt.xlabel("Time Step in ms")
-        plt.ylabel("Neurons")
+        plt.ylabel("Input Neurons")
         plt.title(f"Spikes and PSP Over Time in Iteration {self.iteration}")
         # handle y-ticks for large number of neurons
         if len(self.neurons["input"]) <= 10 and len(self.neurons["output"]) <= 3:
@@ -372,15 +372,28 @@ class SNN:
         """
         plt.figure(figsize=(12, 8))
 
+        # highlight the neuron with the highest membrane potential at t_star
+        max_potential = float("-inf")
+        max_neuron_index = None
         for i, potentials in self.output_membrane_potentials.items():
-            plt.plot(range(config.SIMULATION_TIME), potentials, label=f"Output Neuron {i + 1}", drawstyle="steps-post")
+            value = potentials[config.T_STAR]
+            if value > max_potential:
+                max_potential = value
+                max_neuron_index = i
 
-        plt.title(f"Membrane Potentials of Output Neurons Over Time in Iteration: {self.iteration}")
+
+        for i, potentials in self.output_membrane_potentials.items():
+            is_max = i == max_neuron_index
+            label = f"z_{i + 1}" if is_max else None
+            plt.plot(range(config.SIMULATION_TIME), potentials, label=label, drawstyle="steps-post")
+
+        # t_star line
+        plt.axvline(x=config.T_STAR, color="red", linestyle="-.", linewidth=1, label="t_star")
+
+        plt.title(f"Membrane Potentials of Output Neurons Over Time in Iteration {self.iteration}")
         plt.xlabel("Simulation Time in ms")
         plt.ylabel("Membrane Potential u_k(t)")
-        # handle many output neurons
-        if len(self.neurons["output"]) < 10:
-            plt.legend(title="Output Neurons")
+        plt.legend(title="Output Neuron with highest\nmembrane potential at t_star", loc="upper left")
         plt.grid(True)
         plt.show()
 
@@ -455,6 +468,7 @@ class SNN:
         plt.tight_layout()
         plt.show()
 
+    # TODO: bigger font size for all labels
     def plot_spike_matrix(self, final_spike_probs):
         """
         Plots the spike probabilities of output neurons for each input pattern in a heatmap matrix.
