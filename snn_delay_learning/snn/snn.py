@@ -241,6 +241,7 @@ class SNN:
                 self.weights_over_time[(i, j)].append(synapse.weight)
                 self.delays_over_time[(i, j)].append(synapse.delay)
 
+    # TODO: only use neurons that specialized on a specific pattern
     def calc_average_neuron_entropy(self, final_spike_probs):
         """
         Calculates the average neuron entropy for the given spike probabilities.
@@ -364,6 +365,7 @@ class SNN:
 
         plt.show()
 
+    # TODO: add legend for output neuron with highest membrane potential
     def _plot_output_membrane_potentials(self):
         """
         Plots the membrane potentials of all output neurons over time for one iteration.
@@ -603,7 +605,7 @@ class SNN:
 
                 if self.spiking_output_neuron is not None:
                     self._learn_weights(t)
-                    # optional: uncomment to learn bias
+                    # Note: bias learning can have negative impact therefore it is optional
                     if config.LEARN_BIAS:
                         self._learn_bias(t)
                     self._learn_delays(t)

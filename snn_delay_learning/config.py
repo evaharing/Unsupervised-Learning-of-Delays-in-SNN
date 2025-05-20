@@ -10,7 +10,7 @@ NUM_OUTPUT_NEURONS = 30                                 # number of output neuro
 SIMULATION_TIME = 80                                    # simulation time (in ms) > 0
 T_STAR = 60                                             # target time step (in ms) 0 <= t_star < simulation_time
 TRAINING_ITERATIONS = 5000                              # amount of training iterations > 0
-                                                        # 50000 (should be enough for 10 patterns, 50 input neurons, 40 output neurons)
+                                                        # 50000 (should be enough for 10 patterns, 50 input neurons, 30 output neurons)
 
 # Neuron parameters
 MEMBRANE_TIME = 10                                      # membrane time constant (in ms)
