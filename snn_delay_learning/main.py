@@ -56,12 +56,13 @@ def main():
     # optionally print final spike probabilities
     if config.PRINT_FINAL_SPIKE_PROBS:
         print(f"\n=== Final Spike Probabilities ===")
-        for i, probs in final_spike_probs.items():
-            print(f"Pattern {i + 1}: {probs}")
+        print(final_spike_probs)
+        #for i, probs in final_spike_probs.items():
+        #    print(f"Pattern {i + 1}: {probs}")
 
     # calculate entropy of neurons and patterns
     print(f"\n=== Entropy ===")
-    snn.calc_average_neuron_entropy(final_spike_probs)
+    snn.new_calc_average_neuron_entropy(final_spike_probs)
     snn.calc_average_pattern_entropy(final_spike_probs)
 
     # generate plots for visualization

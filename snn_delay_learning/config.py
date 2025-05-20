@@ -39,6 +39,6 @@ def set_seed():
 
 # Print and plot options
 PRINT_INPUT_PATTERNS = True                             # optionally print all input patterns
-PRINT_FINAL_SPIKE_PROBS = False                         # optionally print all final spike probabilities
+PRINT_FINAL_SPIKE_PROBS = True                         # optionally print all final spike probabilities
 PLOT_EVERY_N_ITERATIONS = 100                           # plot every n iterations
 
