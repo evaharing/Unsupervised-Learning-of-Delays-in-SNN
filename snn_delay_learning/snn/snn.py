@@ -241,50 +241,7 @@ class SNN:
                 self.weights_over_time[(i, j)].append(synapse.weight)
                 self.delays_over_time[(i, j)].append(synapse.delay)
 
-    # TODO: only use neurons that specialized on a specific pattern
     def calc_average_neuron_entropy(self, final_spike_probs):
-        """
-        Calculates the average neuron entropy for the given spike probabilities.
-        :param spike_probs: (dict) dictionary of spike probabilities for each pattern
-        """
-        probs = np.array(list(final_spike_probs.values()), dtype=float)
-        num_patterns, num_output_neurons = probs.shape  # M patterns, K neurons
-
-        norm_probs = np.zeros((num_patterns, num_output_neurons))
-        p_log_p = np.zeros((num_patterns, num_output_neurons))
-
-        # normalize over neurons (columns)
-        for j in range(num_output_neurons):
-            col_sum = np.sum(probs[:, j])
-            if col_sum == 0:
-                norm_probs[:, j] = 1 / num_patterns
-            else:
-                norm_probs[:, j] = probs[:, j] / col_sum
-
-            if not np.isclose(np.sum(norm_probs[:, j]), 1.0, atol=1e-5):
-                print(f"Error: Column {j} does not sum to 1")
-                print(f"Sum of column {j} = {np.sum(norm_probs[:, j])}")
-
-        # entropy for each neuron
-        entropy_sum = 0
-        for j in range(num_output_neurons):
-            p_log_p_sum = 0
-            for i in range(num_patterns):
-                p_norm = norm_probs[i][j]
-                if p_norm != 0:
-                    p_log_p[i][j] = p_norm * np.log(p_norm)
-                else:
-                    p_log_p[i][j] = 0
-                p_log_p_sum += p_log_p[i][j]
-
-            entropy_sum += p_log_p_sum
-
-        # average neuron entropy
-        Hnrn = abs(- entropy_sum / num_output_neurons)
-        print(f"Average Neuron Entropy: {Hnrn:.3f}")
-        print(f"    Min (Best) = 0 and Max (Worst) = {np.log(num_patterns):.3f}")
-
-    def new_calc_average_neuron_entropy(self, final_spike_probs):
         """
         Calculates the average neuron entropy for the given spike probabilities and ignores non-specialized neurons.
         :param final_spike_probs: (dict) dictionary of spike probabilities for each pattern
@@ -330,7 +287,7 @@ class SNN:
 
         # average neuron entropy
         Hnrn = abs(- entropy_sum / len(specialized_neuron_indices))
-        print(f"\nNew Average Neuron Entropy: {Hnrn:.3f}")
+        print(f"Average Neuron Entropy: {Hnrn:.3f}")
         print(f"    Min (Best) = 0 and Max (Worst) = {np.log(num_patterns):.3f}")
         print(f"    specialized neuron indices: {specialized_neuron_indices}")
 

@@ -62,7 +62,7 @@ def main():
 
     # calculate entropy of neurons and patterns
     print(f"\n=== Entropy ===")
-    snn.new_calc_average_neuron_entropy(final_spike_probs)
+    snn.calc_average_neuron_entropy(final_spike_probs)
     snn.calc_average_pattern_entropy(final_spike_probs)
 
     # generate plots for visualization
