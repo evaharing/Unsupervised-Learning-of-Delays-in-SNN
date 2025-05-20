@@ -27,6 +27,7 @@ DELAY_RANGE = (0, 20)
 # Training parameters
 LEARNING_RATE_WEIGHTS = 0.001                           # learning rate of synaptic weight updates (optimal: 0.001)
 LEARNING_RATE_DELAYS = 1                                # learning rate of synaptic delay updates (optimal: 1)
+LEARN_BIAS = False                                      # learn bias (True) or not (False)
 LEARNING_RATE_BIAS = 0.1                                # learning rate of bias updates (optimal: 0.1)
 
 

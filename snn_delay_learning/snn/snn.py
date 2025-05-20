@@ -157,7 +157,7 @@ class SNN:
                 input_spike_times = self.spike_times["input"][input_neuron.index]
                 if len(input_spike_times) == 0:
                     continue
-                # TODO: do this for all spikes of an input neuron not only the last
+                # Note: there is only one spike for each neuron therefore use the first one
                 elif input_spike_times[0] + synapse.delay < diff:
                     synapse.delay += eta
                 elif input_spike_times[0] + synapse.delay > diff:
@@ -604,7 +604,8 @@ class SNN:
                 if self.spiking_output_neuron is not None:
                     self._learn_weights(t)
                     # optional: uncomment to learn bias
-                    # self._learn_bias(t)
+                    if config.LEARN_BIAS:
+                        self._learn_bias(t)
                     self._learn_delays(t)
 
                 # optional: uncomment to print results at t_star of each iteration
