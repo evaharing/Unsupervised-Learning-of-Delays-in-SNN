@@ -1,5 +1,9 @@
 # config.py
 
+"""
+This config allows to change parameters of the simulation and print options
+"""
+
 import random
 import numpy as np
 
@@ -10,7 +14,7 @@ NUM_OUTPUT_NEURONS = 30                                 # number of output neuro
 SIMULATION_TIME = 80                                    # simulation time (in ms) > 0
 T_STAR = 60                                             # target time step (in ms) 0 <= t_star < simulation_time
 TRAINING_ITERATIONS = 5000                              # amount of training iterations > 0
-                                                        # 50000 (should be enough for 10 patterns, 50 input neurons, 30 output neurons)
+                                                        # 5000 (should be enough for 10 patterns, 50 input neurons, 30 output neurons)
 
 # Neuron parameters
 MEMBRANE_TIME = 10                                      # membrane time constant (in ms)
@@ -39,6 +43,6 @@ def set_seed():
 
 # Print and plot options
 PRINT_INPUT_PATTERNS = True                             # optionally print all input patterns
-PRINT_FINAL_SPIKE_PROBS = True                         # optionally print all final spike probabilities
+PRINT_FINAL_SPIKE_PROBS = True                          # optionally print all final spike probabilities
 PLOT_EVERY_N_ITERATIONS = 100                           # plot every n iterations
 

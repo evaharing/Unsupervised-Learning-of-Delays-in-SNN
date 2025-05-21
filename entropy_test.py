@@ -1,5 +1,9 @@
 import numpy as np
 
+"""
+This file is for testing the entropy calculations used in the project
+"""
+
 # only consider specialized neurons
 def calc_average_neuron_entropy(final_spike_probs):
     """
